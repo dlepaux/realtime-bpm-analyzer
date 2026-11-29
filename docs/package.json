@@ -9,6 +9,7 @@
     "docs:generate": "cd ../packages/realtime-bpm-analyzer && typedoc",
     "build:examples": "tsx scripts/build-examples.ts",
     "build:redirects": "tsx scripts/build-redirects.ts",
+    "build:sitemap-docs": "tsx scripts/build-sitemap-docs.ts",
     "dev:examples": "tsx scripts/dev-examples.ts",
     "lib:build": "cd .. && npm run build",
     "predev": "npm run lib:build",
@@ -22,7 +23,7 @@
     "verify:seo": "node scripts/verify-seo.ts",
     "lint:fix": "eslint . --fix",
     "verify": "npm run typecheck && npm run lint && npm test",
-    "build": "npm run copy:markdown && npm run docs:generate && vitepress build && npm run build:examples && npm run build:redirects",
+    "build": "npm run copy:markdown && npm run docs:generate && vitepress build && npm run build:sitemap-docs && npm run build:examples && npm run build:redirects",
     "build:favicon": "npx --yes realfavicon generate ../brand/icon.svg favicon-settings.json favicon.json public/favicon",
     "preview": "vitepress preview"
   },

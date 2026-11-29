@@ -1,6 +1,7 @@
 import DefaultTheme from 'vitepress/theme'
 import { inBrowser, type EnhanceAppContext, type Theme } from 'vitepress'
 import { trackRouteChange } from '../composables/useAnalytics'
+import { needsFullLoad } from '../tools/musician-pages'
 import ExampleEmbed from '../components/ExampleEmbed.vue'
 import ToolboxEntry from '../components/ToolboxEntry.vue'
 import Layout from './Layout.vue'
@@ -18,7 +19,15 @@ export default {
     app.component('ExampleEmbed', ExampleEmbed)
     // The tool pages put it under their tool.
     app.component('ToolboxEntry', ToolboxEntry)
+    if (!inBrowser) return
     // In-site page views come from the router, not from GA4's history tracking.
-    if (inBrowser) router.onAfterRouteChange = trackRouteChange
+    router.onAfterRouteChange = trackRouteChange
+    // The musician pages load as a full document, never as one of this build's routes:
+    // see tools/musician-pages.ts. Hash links on the same page never reach the router.
+    router.onBeforeRouteChange = (to) => {
+      if (!needsFullLoad(to, location.href)) return
+      location.assign(to)
+      return false
+    }
   },
 } satisfies Theme

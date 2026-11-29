@@ -30,6 +30,14 @@ test('checkRedirects refuses to overwrite a page that still builds', () => {
   assert.match(checkRedirects({ 'api/index.html': '/' }, isBuiltPage).join(), /overwrite/)
 })
 
+// The musician pages move to a separate build served at the same addresses, and this
+// build's copies are deleted later; a stub pointing at one must still pass then.
+test('checkRedirects accepts a musician page this build no longer emits', () => {
+  const docsOnly = (file: string) => file === 'api/index.html'
+  assert.deepEqual(checkRedirects({ 'docs/index.html': '/', 'old-metronome.html': '/metronome', 'old-welcome.html': '/extension/welcome' }, docsOnly), [])
+  assert.match(checkRedirects({ 'old.html': '/guide/getting-started' }, docsOnly).join(), /not a built page/)
+})
+
 test('checkRedirects rejects malformed sources and targets', () => {
   assert.match(checkRedirects({ '/abs.html': '/' }, isBuiltPage).join(), /relative \.html/)
   assert.match(checkRedirects({ 'old': '/' }, isBuiltPage).join(), /relative \.html/)

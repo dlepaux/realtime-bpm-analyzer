@@ -13,6 +13,7 @@ import { fallbackDescription, SITE_DESCRIPTION } from './tools/page-description'
 import { EXTENSION_SHARE_IMAGE, excludedSources, extensionHomeHero, extensionPageSchema, llmsWithExtension } from './tools/extension-promo'
 import { gaLoaderScript } from './tools/analytics-loader'
 import { SITE_URL } from './tools/site-url'
+import { docsSitemap } from './tools/musician-pages'
 
 const require = createRequire(import.meta.url)
 // The library's version, through its workspace link (packages/realtime-bpm-analyzer)
@@ -151,9 +152,14 @@ export default defineConfig({
     },
   },
 
-  // What goes live with the extension but can't be a page: public/ would publish the
-  // image while the switch is off, and llms.txt is a static file.
   buildEnd({ outDir }) {
+    // The docs' own sitemap, without the musician pages, for the sitemap index that lists it
+    // next to the other build's once those pages move. sitemap.xml itself stays as it is.
+    const sitemap = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
+    writeFileSync(join(outDir, 'sitemap-docs.xml'), docsSitemap(sitemap))
+
+    // What goes live with the extension but can't be a page: public/ would publish the
+    // image while the switch is off, and llms.txt is a static file.
     if (!STORE_URL) return
     const assets = fileURLToPath(new URL('./assets/extension/', import.meta.url))
     copyFileSync(join(assets, EXTENSION_SHARE_IMAGE.file), join(outDir, EXTENSION_SHARE_IMAGE.file))

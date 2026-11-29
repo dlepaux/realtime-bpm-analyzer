@@ -36,9 +36,13 @@ export function isMusicianPage(pathname: string): boolean {
   return MATCHED.has(pathname)
 }
 
-// One page, whatever form its address takes, so the first load isn't mistaken for a move.
-const samePage = (a: string, b: string): boolean =>
-  a === b || htmlForm(a) === b || htmlForm(b) === a
+// The page VitePress would render for a path: it lowercases it and treats foo, foo.html, foo/ and
+// foo/index alike. The router decision matches on this, so no spelling of a musician page's
+// address can slip through as a client-side route to this build's copy.
+const pageKey = (pathname: string): string =>
+  pathname.toLowerCase().replace(/\.html$/, '').replace(/(^|\/)index$/, '$1').replace(/\/$/, '')
+
+const ROUTED_KEYS: ReadonlySet<string> = new Set(MUSICIAN_PAGES.map(pageKey))
 
 /**
  * Whether VitePress's router must hand `to` to the browser as a full load instead of
@@ -50,8 +54,8 @@ export function needsFullLoad(to: string, current: string): boolean {
   const here = new URL(current)
   const target = new URL(to, here)
   if (target.origin !== here.origin) return false
-  if (samePage(target.pathname, here.pathname)) return false
-  return isMusicianPage(target.pathname)
+  const key = pageKey(target.pathname)
+  return key !== pageKey(here.pathname) && ROUTED_KEYS.has(key)
 }
 
 const URL_ENTRY = /<url>[\s\S]*?<\/url>/g

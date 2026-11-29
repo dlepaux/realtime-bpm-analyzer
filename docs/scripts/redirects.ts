@@ -32,8 +32,9 @@ export function targetFiles(target: string): string[] {
 
 // Problems with the map itself or against the built site; empty when every entry
 // lands on a real page in one hop. `isBuiltPage` must answer for files VitePress
-// emitted, not for redirect stubs. A musician page counts as real whether or not this
-// build still emits it: once its group moves, the other build serves it at that address.
+// emitted, not for redirect stubs. A musician page passes as a target whether or not this
+// build still emits it, since the separate build serves it at that address once it moves
+// (/tools exists only there, so a stub should point at it only once it is live).
 export function checkRedirects(
   redirects: Readonly<Record<string, string>>,
   isBuiltPage: (file: string) => boolean,

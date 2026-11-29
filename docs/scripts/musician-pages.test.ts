@@ -47,6 +47,13 @@ test('needsFullLoad: a docs page linking to a musician page loads it as a full d
   assert.equal(needsFullLoad(`${SITE}/metronome`, GUIDE), true, 'absolute same-origin URL')
 })
 
+test('needsFullLoad: every spelling VitePress would resolve to a musician page loads it as a document', () => {
+  // VitePress lowercases a path and treats foo, foo/ and foo/index alike, so these would render its copy.
+  for (const to of ['/extension', '/metronome/', '/Metronome', '/metronome/index', '/index', '/EXTENSION/Welcome']) {
+    assert.equal(needsFullLoad(to, GUIDE), true, to)
+  }
+})
+
 test('needsFullLoad: a link to another docs page stays a client-side route', () => {
   for (const to of ['/guide/how-it-works', '/api/', '/examples/react', '/privacy', '/metronome/extra']) {
     assert.equal(needsFullLoad(to, `${SITE}/metronome`), false, to)
@@ -66,6 +73,9 @@ test('needsFullLoad: the first load of a musician page this build serves never r
   assert.equal(needsFullLoad('/', `${SITE}/index.html`), false)
   assert.equal(needsFullLoad('/extension/', `${SITE}/extension/index.html`), false)
   assert.equal(needsFullLoad('/metronome?bpm=120', `${SITE}/metronome`), false)
+  // GitHub Pages also serves /index and /extension/index, which the router normalizes to / and /extension/.
+  assert.equal(needsFullLoad('/', `${SITE}/index`), false)
+  assert.equal(needsFullLoad('/extension/', `${SITE}/extension/index`), false)
 })
 
 test('needsFullLoad: another origin is never the router\'s, so it is left alone', () => {

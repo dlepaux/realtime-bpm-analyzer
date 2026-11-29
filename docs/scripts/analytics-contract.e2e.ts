@@ -139,21 +139,38 @@ test('a hit carries exactly its own params, and none from the event before', asy
   assert.deepEqual(eventsNamed('bpm_link_detected').map((hit) => hit.params), [{ platform: 'youtube' }])
 })
 
-test('an in-site navigation sends its event and exactly one more page_view', async () => {
-  await page.click('.home-tool-tile[href="/tap-tempo"]')
+// The musician pages always load as a new document (tools/musician-pages.ts): the tool's page_view
+// is the config's on the new page, and the click's event still leaves as the home unloads.
+test('a click to a musician page sends its event, then exactly one page_view from the new document', async () => {
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.home-tool-tile[href="/tap-tempo"]')])
   await waitFor('the tool page_view', () => pageViews().length >= 2)
   assert.deepEqual(eventsNamed('bpm_home_tool_clicked').map((hit) => hit.params), [{ tool: 'tap-tempo' }])
   assert.equal(pageViews().length, 2, JSON.stringify(pageViews()))
   assert.match(pageViews()[1]!.location, /\/tap-tempo$/)
-  // The router changes the address before it renders the page: the hit must still carry the new title.
   assert.match(pageViews()[1]!.title, /^Tap Tempo/)
   // Its referrer is the page left, not the outside referrer of the landing page.
   assert.equal(pageViews()[1]!.referrer, pageViews()[0]!.location)
+})
+
+test('an in-site navigation between docs pages sends exactly one more page_view, and one on the way back', async () => {
+  const before = pageViews().length
+  await page.goto(`${SITE_URL}/guide/getting-started`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
+  await waitFor('the guide page_view', () => pageViews().length > before)
+  const landing = pageViews().at(-1)!
+
+  await page.click('.pager-link.next[href="/guide/core-concepts"]')
+  await waitFor('the next guide page_view', () => pageViews().length >= before + 2)
+  assert.equal(pageViews().length, before + 2, JSON.stringify(pageViews()))
+  const next = pageViews().at(-1)!
+  assert.match(next.location, /\/guide\/core-concepts$/)
+  // The router changes the address before it renders the page: the hit must still carry the new title.
+  assert.match(next.title, /^Core Concepts/)
+  assert.equal(next.referrer, landing.location)
 
   await page.goBack()
-  await waitFor('the page_view of the way back', () => pageViews().length >= 3)
-  assert.equal(pageViews().length, 3, JSON.stringify(pageViews()))
-  assert.match(pageViews()[2]!.referrer, /\/tap-tempo$/)
+  await waitFor('the page_view of the way back', () => pageViews().length >= before + 3)
+  assert.equal(pageViews().length, before + 3, JSON.stringify(pageViews()))
+  assert.match(pageViews().at(-1)!.referrer, /\/guide\/core-concepts$/)
 })
 
 /** Loads a page fresh, then runs `act`, and returns how many page_views the whole visit sent. */

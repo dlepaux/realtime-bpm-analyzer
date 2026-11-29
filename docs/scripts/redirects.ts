@@ -2,6 +2,8 @@
 // stub: meta refresh for crawlers, location.replace for browsers, canonical so
 // Google consolidates the old URL onto the new one.
 
+import { isMusicianPage } from '../.vitepress/tools/musician-pages.ts';
+
 const SITE = 'https://www.realtime-bpm-analyzer.com';
 
 export function redirectHtml(target: string): string {
@@ -30,7 +32,9 @@ export function targetFiles(target: string): string[] {
 
 // Problems with the map itself or against the built site; empty when every entry
 // lands on a real page in one hop. `isBuiltPage` must answer for files VitePress
-// emitted, not for redirect stubs.
+// emitted, not for redirect stubs. A musician page passes as a target whether or not this
+// build still emits it, since the separate build serves it at that address once it moves
+// (/tools exists only there, so a stub should point at it only once it is live).
 export function checkRedirects(
   redirects: Readonly<Record<string, string>>,
   isBuiltPage: (file: string) => boolean,
@@ -50,7 +54,7 @@ export function checkRedirects(
     const files = targetFiles(to);
     if (files.some((file) => file in redirects)) {
       errors.push(`${from}: target ${to} is itself a redirect`);
-    } else if (!files.some(isBuiltPage)) {
+    } else if (!isMusicianPage(to) && !files.some(isBuiltPage)) {
       errors.push(`${from}: target ${to} is not a built page`);
     }
   }

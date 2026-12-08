@@ -90,7 +90,7 @@
   "devDependencies": {
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
-    "@web/dev-server": "^1.0.1",
+    "@web/dev-server": "^1.0.2",
     "@web/dev-server-esbuild": "^2.0.1",
     "@web/test-runner": "^1.0.1",
     "@web/test-runner-puppeteer": "^1.0.2",

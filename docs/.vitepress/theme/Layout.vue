@@ -4,9 +4,15 @@ import HomeHero from '../components/HomeHero.vue'
 import HomeToolGrid from '../components/HomeToolGrid.vue'
 import HomeComputerCard from '../components/HomeComputerCard.vue'
 import ToolboxEntry from '../components/ToolboxEntry.vue'
+import HouseAd from '../components/HouseAd.vue'
+import { houseAdOn } from '../tools/house-ad'
+import { HOUSE_AD_CONFIG } from '../tools/house-ad-config'
 import { STORE_URL } from '../tools/extension-live'
 
 const { Layout } = DefaultTheme
+// Switched off, the house ad's slots aren't passed to the theme at all, so every page's HTML stays
+// what it was without them. On, each box still renders only on the docs' own pages.
+const houseAd = houseAdOn(HOUSE_AD_CONFIG)
 // `ext-home` styles nothing now: scripts/extension-switch.ts reads it as the marker that the built
 // home has the extension's layout.
 </script>
@@ -25,6 +31,18 @@ const { Layout } = DefaultTheme
     </template>
     <template #home-hero-before>
       <HomeHero />
+    </template>
+    <template
+      v-if="houseAd"
+      #aside-top
+    >
+      <HouseAd placement="ad_aside" />
+    </template>
+    <template
+      v-if="houseAd"
+      #doc-footer-before
+    >
+      <HouseAd placement="ad_inline" />
     </template>
     <template #home-features-before>
       <HomeToolGrid />

@@ -27,6 +27,7 @@ import { SEEN_ON, TOOL_PAGES } from './tool-seen.ts'
 import { APP_PLACEMENTS } from './toolbox-entry.ts'
 import { NOTE_DIVISIONS } from './tempo.ts'
 import { freeTools } from './tool-list.ts'
+import { HOUSE_AD_CREATIVES, HOUSE_AD_EVENTS, HOUSE_AD_PAGE_GROUPS, HOUSE_AD_PLACEMENTS } from './house-ad.ts'
 
 /**
  * Where a param shows in GA4 once registered under Admin › Custom definitions: an event-scoped
@@ -91,7 +92,7 @@ export const PARAMS = {
   placement: {
     type: 'enum',
     // APP_PLACEMENTS: the entries into the musician app.
-    values: [...EXTENSION_PLACEMENTS, 'demo_file_result', 'demo_mic_stable', 'demo_stream_stable', 'getting_started_end', ...APP_PLACEMENTS],
+    values: [...EXTENSION_PLACEMENTS, 'demo_file_result', 'demo_mic_stable', 'demo_stream_stable', 'getting_started_end', ...APP_PLACEMENTS, ...HOUSE_AD_PLACEMENTS],
     scope: 'dimension',
   },
   target: { type: 'enum', values: ['page', 'store', 'share'], scope: 'dimension' },
@@ -149,6 +150,13 @@ export const PARAMS = {
   page: { type: 'enum', values: [...TOOL_PAGES], scope: 'none' },
   /** Whether the tool's input area was half on screen as the page opened, or only after a scroll. */
   seen_on: { type: 'enum', values: [...SEEN_ON], scope: 'none' },
+
+  // ── Added by the house ad ────────────────────────────────────────────────────────────────
+  // Read from the BigQuery export like the ones above, so they need no Custom definition in GA4.
+  /** The group of pages a box sits on, by name, such as the guides: never the address. */
+  page_group: { type: 'enum', values: [...HOUSE_AD_PAGE_GROUPS], scope: 'none' },
+  /** The box's size, which is also its copy's: one creative per size. */
+  creative: { type: 'enum', values: [...HOUSE_AD_CREATIVES], scope: 'none' },
 } as const satisfies Record<string, ParamSpec>
 
 export type ParamName = keyof typeof PARAMS
@@ -334,6 +342,16 @@ export const EVENTS = {
     repeats: 'Each click.',
     privacy: 'When you open the music toolbox app from this site: where the link sits (the top bar, the menu, or under the tool). The event itself carries no address.',
   },
+  house_ad_view: {
+    params: { placement: 'required', page_group: 'required', creative: 'required' },
+    repeats: 'At most once per box per page view, the first time it is at least half on screen.',
+    privacy: 'When a box about our other product first comes into view: where it sits, on which group of pages (such as the guides) and its size. Never the page’s address.',
+  },
+  house_ad_click: {
+    params: { placement: 'required', page_group: 'required', creative: 'required' },
+    repeats: 'Each click.',
+    privacy: 'When you click a box about our other product: where it sits, on which group of pages and its size. The event itself carries no address.',
+  },
   extension_demo_control: {
     params: { action: 'required' },
     repeats: 'Each click.',
@@ -342,6 +360,16 @@ export const EVENTS = {
 } as const satisfies Record<string, EventSpec>
 
 export type EventName = keyof typeof EVENTS
+
+/**
+ * The events the website privacy page lists: every one the site may send. The house ad's only
+ * while it is on, so the page never describes a box no page shows.
+ */
+export function listedEvents(houseAdOn: boolean): { readonly name: string; readonly privacy: string }[] {
+  return Object.entries(EVENTS)
+    .filter(([name]) => houseAdOn || !HOUSE_AD_EVENTS.includes(name))
+    .map(([name, spec]) => ({ name, privacy: spec.privacy }))
+}
 
 // ── Types for track() ────────────────────────────────────────────────────────────────────────
 

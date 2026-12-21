@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // The website privacy page's list of analytics events, printed from the catalogue that track()
 // is typed from, so the page can't describe an event the site doesn't send, or miss one.
-import { EVENTS } from '../tools/analytics-events'
+import { listedEvents } from '../tools/analytics-events'
+import { houseAdOn } from '../tools/house-ad'
+import { HOUSE_AD_CONFIG } from '../tools/house-ad-config'
 
-const events = Object.entries(EVENTS).map(([name, spec]) => ({ name, privacy: spec.privacy }))
+const events = listedEvents(houseAdOn(HOUSE_AD_CONFIG))
 </script>
 
 <template>

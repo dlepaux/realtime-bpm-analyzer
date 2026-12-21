@@ -13,6 +13,7 @@ import {
   HOUSE_AD_PAGE_GROUPS,
   HOUSE_AD_PLACEMENTS,
   docsPageGroupOf,
+  houseAdAuxClickCounts,
   houseAdContent,
   houseAdFor,
   houseAdHref,
@@ -192,4 +193,13 @@ test('the built pages: off, none carries a box; on, only the docs pages do', () 
   assert.deepEqual(output(site, false), ['guide/cli.html: carries a house ad while it is switched off'])
   assert.deepEqual(output({ ...site, 'tools/metronome.html': box }, true), ['tools/metronome.html: carries a house ad, but it is not a docs page'])
   assert.deepEqual(output({ 'assets/app.js': '' }, false), ['no HTML page in the build'])
+  assert.deepEqual(output({ ...site, 'guide/cli.html': '<main>guide</main>' }, true), ['switched on, yet no docs page carries a house ad'])
+})
+
+test('a middle click counts as a click, a right click does not, and the box wires the rule', () => {
+  assert.equal(houseAdAuxClickCounts(1), true)
+  assert.equal(houseAdAuxClickCounts(2), false)
+  const box = read('../.vitepress/components/HouseAd.vue')
+  assert.match(box, /@click="params && track\('house_ad_click', params\)"/)
+  assert.match(box, /@auxclick="\(event: MouseEvent\) => houseAdAuxClickCounts\(event\.button\) && params && track\('house_ad_click', params\)"/)
 })

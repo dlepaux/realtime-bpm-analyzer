@@ -68,10 +68,11 @@ export type HouseAdCopy = {
 }
 
 /**
- * The longest each line of copy may be, in characters, so that it fits the 200×200 box: two lines
- * of headline and three of text. The box clamps them too, so the call to action always shows.
+ * The longest each line of copy may be, in characters, so that it fits the 200×200 box: one line
+ * of label, two of headline, three of text and one of call to action. The box clamps them too, so
+ * the call to action always shows.
  */
-export const HOUSE_AD_COPY_LIMITS: { readonly [K in keyof HouseAdCopy]: number } = { label: 32, headline: 40, line: 80, cta: 24 }
+export const HOUSE_AD_COPY_LIMITS: { readonly [K in keyof HouseAdCopy]: number } = { label: 24, headline: 36, line: 64, cta: 18 }
 
 export type HouseAdConfig = {
   /** The switch. Off, nothing renders, whatever else is set. */
@@ -137,6 +138,12 @@ export function houseAdOn(config: HouseAdConfig, audience: HouseAdAudience): boo
  * The box for a page, or null when nothing renders: the audience's boxes off (houseAdOn), or an
  * unknown group or size.
  */
+/**
+ * Whether an auxclick on the box's link counts as a click: the middle button opens it in a new
+ * tab, so it does; the right button opens a menu, so it does not. A plain click always counts.
+ */
+export const houseAdAuxClickCounts = (button: number): boolean => button === 1
+
 export function houseAdFor(
   config: HouseAdConfig,
   audience: HouseAdAudience,

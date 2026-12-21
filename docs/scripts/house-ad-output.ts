@@ -17,10 +17,10 @@ export type HouseAdOutput = {
 export function houseAdProblems({ on, paths, read }: HouseAdOutput): string[] {
   const pages = paths.filter((path) => path.endsWith('.html'))
   if (pages.length === 0) return ['no HTML page in the build']
-  return pages.flatMap((path) => {
-    if (!BOX.test(read(path))) return []
-    if (!on) return [`${path}: carries a house ad while it is switched off`]
-    if (docsPageGroupOf(`/${path}`) === null) return [`${path}: carries a house ad, but it is not a docs page`]
-    return []
-  })
+  const withBox = pages.filter((path) => BOX.test(read(path)))
+  if (!on) return withBox.map((path) => `${path}: carries a house ad while it is switched off`)
+  const problems = withBox
+    .filter((path) => docsPageGroupOf(`/${path}`) === null)
+    .map((path) => `${path}: carries a house ad, but it is not a docs page`)
+  return withBox.length === 0 ? [...problems, 'switched on, yet no docs page carries a house ad'] : problems
 }

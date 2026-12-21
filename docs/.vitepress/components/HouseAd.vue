@@ -10,7 +10,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import { useAnalytics } from '../composables/useAnalytics'
-import { docsPageGroupOf, houseAdFor, type HouseAdCreative, type HouseAdPlacement } from '../tools/house-ad'
+import { docsPageGroupOf, houseAdAuxClickCounts, houseAdFor, type HouseAdCreative, type HouseAdPlacement } from '../tools/house-ad'
 import { HOUSE_AD_CONFIG } from '../tools/house-ad-config'
 import { watchToolSeen } from '../tools/tool-seen'
 
@@ -53,7 +53,7 @@ onUnmounted(() => stop())
       class="house-ad-link"
       :href="ad.href"
       @click="params && track('house_ad_click', params)"
-      @auxclick="(event: MouseEvent) => event.button === 1 && params && track('house_ad_click', params)"
+      @auxclick="(event: MouseEvent) => houseAdAuxClickCounts(event.button) && params && track('house_ad_click', params)"
     >
       <span class="house-ad-label">{{ ad.copy.label }}</span>
       <strong class="house-ad-headline">{{ ad.copy.headline }}</strong>
@@ -116,12 +116,19 @@ onUnmounted(() => stop())
   outline-offset: -2px;
 }
 
-/* The copy's limits (HOUSE_AD_COPY_LIMITS) fit the box at the default text size; the clamps keep
-   a longer line or a larger text size from pushing the call to action out of it. */
+/* The copy's limits (HOUSE_AD_COPY_LIMITS) fit the box at the default text size: in the 200×200
+   box's 166px, a label line, two of headline, three of text and the call to action's take about
+   158px with the gaps. The label and the call to action keep to one line and the others clamp, so
+   a longer line or a larger text size cuts with an ellipsis and never pushes the call to action
+   out. */
 .house-ad-label {
   flex-shrink: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--vp-c-text-2);
   font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .house-ad-headline,
@@ -149,7 +156,11 @@ onUnmounted(() => stop())
 
 .house-ad-cta {
   flex-shrink: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-top: auto;
+  line-height: 1.3;
   color: var(--vp-c-brand-1);
   font-weight: 600;
   font-size: 0.875rem;

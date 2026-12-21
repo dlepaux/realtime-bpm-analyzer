@@ -4,9 +4,9 @@
 // in the prerendered HTML at its final size, so nothing moves when the page hydrates. The aside box
 // sits above the outline, not below it or in the theme's ad slot: the outline fills in only after
 // hydration, and a box anywhere under it was measured being pushed down (a layout shift of up to
-// 0.033 on a long outline in a short window). The view
-// event fires once per box per page view, when the box is first half on screen; the click event
-// on each click. Both carry the box's closed-set names, never the address.
+// 0.033 on a long outline in a short window). The view event fires once per box per page view,
+// when the box is first half on screen; the click event on each click, the middle button's
+// included. Both carry the box's closed-set names, never the address.
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import { useAnalytics } from '../composables/useAnalytics'
@@ -53,11 +53,9 @@ onUnmounted(() => stop())
       class="house-ad-link"
       :href="ad.href"
       @click="params && track('house_ad_click', params)"
+      @auxclick="(event: MouseEvent) => event.button === 1 && params && track('house_ad_click', params)"
     >
-      <span
-        v-if="ad.copy.label"
-        class="house-ad-label"
-      >{{ ad.copy.label }}</span>
+      <span class="house-ad-label">{{ ad.copy.label }}</span>
       <strong class="house-ad-headline">{{ ad.copy.headline }}</strong>
       <span class="house-ad-line">{{ ad.copy.line }}</span>
       <span class="house-ad-cta">{{ ad.copy.cta }}</span>
@@ -118,23 +116,39 @@ onUnmounted(() => stop())
   outline-offset: -2px;
 }
 
+/* The copy's limits (HOUSE_AD_COPY_LIMITS) fit the box at the default text size; the clamps keep
+   a longer line or a larger text size from pushing the call to action out of it. */
 .house-ad-label {
+  flex-shrink: 0;
   color: var(--vp-c-text-2);
   font-size: 0.75rem;
 }
 
+.house-ad-headline,
+.house-ad-line {
+  display: -webkit-box;
+  min-height: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
 .house-ad-headline {
+  flex-shrink: 0;
+  -webkit-line-clamp: 2;
   font-size: 1rem;
   line-height: 1.3;
 }
 
 .house-ad-line {
+  flex-shrink: 1;
+  -webkit-line-clamp: 3;
   color: var(--vp-c-text-2);
   font-size: 0.875rem;
   line-height: 1.4;
 }
 
 .house-ad-cta {
+  flex-shrink: 0;
   margin-top: auto;
   color: var(--vp-c-brand-1);
   font-weight: 600;

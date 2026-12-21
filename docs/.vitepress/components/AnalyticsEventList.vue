@@ -5,7 +5,7 @@ import { listedEvents } from '../tools/analytics-events'
 import { houseAdOn } from '../tools/house-ad'
 import { HOUSE_AD_CONFIG } from '../tools/house-ad-config'
 
-const events = listedEvents(houseAdOn(HOUSE_AD_CONFIG))
+const events = listedEvents(houseAdOn(HOUSE_AD_CONFIG, 'developer'))
 </script>
 
 <template>

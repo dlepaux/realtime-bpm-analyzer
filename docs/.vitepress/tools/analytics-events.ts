@@ -27,7 +27,7 @@ import { SEEN_ON, TOOL_PAGES } from './tool-seen.ts'
 import { APP_PLACEMENTS } from './toolbox-entry.ts'
 import { NOTE_DIVISIONS } from './tempo.ts'
 import { freeTools } from './tool-list.ts'
-import { HOUSE_AD_CREATIVES, HOUSE_AD_EVENTS, HOUSE_AD_PAGE_GROUPS, HOUSE_AD_PLACEMENTS } from './house-ad.ts'
+import { HOUSE_AD_CREATIVES, HOUSE_AD_PAGE_GROUPS, HOUSE_AD_PLACEMENTS, isHouseAdEvent } from './house-ad.ts'
 
 /**
  * Where a param shows in GA4 once registered under Admin › Custom definitions: an event-scoped
@@ -367,7 +367,7 @@ export type EventName = keyof typeof EVENTS
  */
 export function listedEvents(houseAdOn: boolean): { readonly name: string; readonly privacy: string }[] {
   return Object.entries(EVENTS)
-    .filter(([name]) => houseAdOn || !HOUSE_AD_EVENTS.includes(name))
+    .filter(([name]) => houseAdOn || !isHouseAdEvent(name))
     .map(([name, spec]) => ({ name, privacy: spec.privacy }))
 }
 

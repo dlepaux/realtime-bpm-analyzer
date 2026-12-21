@@ -2,16 +2,20 @@
 // script, no cookie and no consent banner, so the library's privacy promise is untouched. Each box
 // has a fixed size that the prerendered HTML already reserves, so it never moves the page (CLS 0).
 //
-// It ships switched off. It renders only when house-ad-config.ts turns it on and names a
-// destination and the copy for the audience, so until then no page carries a box, a link or a
-// line of it.
+// It ships switched off. It renders only when house-ad-config.ts turns it on and every part of it
+// is valid: an https destination, a campaign and the copy for the audience, each line within its
+// limit. Until then no page carries a box, a link or a line of it.
 //
 // Everything a report reads comes from the closed sets below, never from the address: the page's
 // group, the box's place and its size. They make up both the link's utm_content and the events'
 // params, so a sign-up and a click read against each other per placement.
 // Pure and import-light so node --test runs it.
 
-/** The groups of pages a box can sit on. The musician app's pages share the list. */
+/**
+ * The groups of pages a box can sit on. The docs' pages are the last five; the first seven are the
+ * musician app's, whose own copy of this module sends the same events, so the catalogue lists the
+ * values of both hosts.
+ */
 export const HOUSE_AD_PAGE_GROUPS = [
   'home',
   'tool-tap-tempo',
@@ -29,14 +33,17 @@ export const HOUSE_AD_PAGE_GROUPS = [
 export type HouseAdPageGroup = (typeof HOUSE_AD_PAGE_GROUPS)[number]
 
 /**
- * Where a box sits: the docs' aside under the page outline (from 1280px, where the theme shows
- * the aside), inline in the page's flow, and a rail in the right margin of a wide screen.
+ * Where a box sits: the top of the docs' aside (from 1280px, where the theme shows the aside),
+ * inline in the page's flow, and the musician app's rail in the right margin of a wide screen.
  */
 export const HOUSE_AD_PLACEMENTS = ['ad_aside', 'ad_inline', 'ad_rail'] as const
 export type HouseAdPlacement = (typeof HOUSE_AD_PLACEMENTS)[number]
 
 /** The events a box sends. The website privacy page lists them only while the box is on. */
-export const HOUSE_AD_EVENTS: readonly string[] = ['house_ad_view', 'house_ad_click']
+export const HOUSE_AD_EVENTS = ['house_ad_view', 'house_ad_click'] as const
+
+/** Whether an event is the house ad's own. */
+export const isHouseAdEvent = (name: string): boolean => (HOUSE_AD_EVENTS as readonly string[]).includes(name)
 
 /** The box sizes, width by height in CSS pixels. The creative is the size: one copy fits each. */
 export const HOUSE_AD_CREATIVES = ['200x200', '300x250', '300x600', '300x100'] as const
@@ -52,13 +59,19 @@ export const CAMPAIGN_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 export type HouseAdAudience = 'developer' | 'musician'
 
 export type HouseAdCopy = {
-  /** A short line above the headline, such as who the product is from. Optional. */
-  readonly label?: string
+  /** A short line above the headline that says who the box is from: every box shows one. */
+  readonly label: string
   readonly headline: string
   readonly line: string
   /** The call to action, the link's text. */
   readonly cta: string
 }
+
+/**
+ * The longest each line of copy may be, in characters, so that it fits the 200×200 box: two lines
+ * of headline and three of text. The box clamps them too, so the call to action always shows.
+ */
+export const HOUSE_AD_COPY_LIMITS: { readonly [K in keyof HouseAdCopy]: number } = { label: 32, headline: 40, line: 80, cta: 24 }
 
 export type HouseAdConfig = {
   /** The switch. Off, nothing renders, whatever else is set. */
@@ -102,14 +115,27 @@ export function houseAdHref(destination: string, campaign: string, content: stri
   return url.href
 }
 
-/** Whether a box may show at all: the switch on, and a destination and a campaign set. */
-export function houseAdOn(config: HouseAdConfig): boolean {
-  return config.enabled && Boolean(config.destination) && Boolean(config.campaign)
+/** Whether every line of the copy is there and within its limit. */
+export function houseAdCopyOk(copy: HouseAdCopy | null | undefined): copy is HouseAdCopy {
+  if (!copy) return false
+  return (Object.keys(HOUSE_AD_COPY_LIMITS) as (keyof HouseAdCopy)[]).every(
+    (key) => copy[key].trim() !== '' && copy[key].length <= HOUSE_AD_COPY_LIMITS[key],
+  )
 }
 
 /**
- * The box for a page, or null when nothing renders: the switch off, no destination, no copy for
- * the audience, an unknown group or size, or a destination that isn't https.
+ * Whether the audience's pages show boxes: the switch on and every part of the config valid. The
+ * one test both the boxes and the privacy page's event list read, so the page never lists events
+ * that a broken config would leave unsent.
+ */
+export function houseAdOn(config: HouseAdConfig, audience: HouseAdAudience): boolean {
+  const { enabled, destination, campaign } = config
+  return enabled && !!destination && !!campaign && houseAdHref(destination, campaign, 'check') !== null && houseAdCopyOk(config.copy[audience])
+}
+
+/**
+ * The box for a page, or null when nothing renders: the audience's boxes off (houseAdOn), or an
+ * unknown group or size.
  */
 export function houseAdFor(
   config: HouseAdConfig,
@@ -118,10 +144,9 @@ export function houseAdFor(
   placement: HouseAdPlacement,
   creative: HouseAdCreative,
 ): HouseAd | null {
-  const { enabled, destination, campaign } = config
-  if (!enabled || !destination || !campaign || pageGroup === null || !has(HOUSE_AD_PAGE_GROUPS, pageGroup)) return null
+  const { destination, campaign } = config
   const copy = config.copy[audience]
-  if (!copy || !copy.headline || !copy.line || !copy.cta) return null
+  if (!houseAdOn(config, audience) || !destination || !campaign || !copy || pageGroup === null || !has(HOUSE_AD_PAGE_GROUPS, pageGroup)) return null
   const content = houseAdContent(pageGroup, placement, creative)
   const href = content === null ? null : houseAdHref(destination, campaign, content)
   return href === null ? null : { href, copy, pageGroup, placement, creative }

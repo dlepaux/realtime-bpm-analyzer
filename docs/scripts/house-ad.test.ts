@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { EVENTS, PARAMS, listedEvents } from '../.vitepress/tools/analytics-events.ts'
 import { gateEvent } from '../.vitepress/tools/analytics-gate.ts'
 import {
+  HOUSE_AD_COPY_LIMITS,
   HOUSE_AD_CREATIVES,
   HOUSE_AD_EVENTS,
   HOUSE_AD_PAGE_GROUPS,
@@ -16,17 +17,19 @@ import {
   houseAdFor,
   houseAdHref,
   houseAdOn,
+  isHouseAdEvent,
   type HouseAdConfig,
 } from '../.vitepress/tools/house-ad.ts'
 import { HOUSE_AD_CONFIG } from '../.vitepress/tools/house-ad-config.ts'
+import { houseAdProblems } from './house-ad-output.ts'
 
 // Obviously fake: no real destination or copy is ever in this repository before the go.
-const COPY = { headline: 'Fake headline', line: 'Fake line.', cta: 'Fake action' }
+const COPY = { label: 'Fake label', headline: 'Fake headline', line: 'Fake line.', cta: 'Fake action' }
 const ON: HouseAdConfig = { enabled: true, destination: 'https://example.invalid/', campaign: 'fake_campaign', copy: { developer: COPY } }
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 test('the committed config is off, so no page shows a box', () => {
-  assert.equal(houseAdOn(HOUSE_AD_CONFIG), false)
+  assert.equal(houseAdOn(HOUSE_AD_CONFIG, 'developer'), false)
   for (const group of HOUSE_AD_PAGE_GROUPS) {
     assert.equal(houseAdFor(HOUSE_AD_CONFIG, 'developer', group, 'ad_aside', '200x200'), null)
   }
@@ -41,6 +44,9 @@ test('nothing renders while any part of the config is missing', () => {
     ['no copy', { ...ON, copy: {} }],
     ['copy for the other audience only', { ...ON, copy: { musician: COPY } }],
     ['empty headline', { ...ON, copy: { developer: { ...COPY, headline: '' } } }],
+    ['blank label', { ...ON, copy: { developer: { ...COPY, label: ' ' } } }],
+    ['headline over its limit', { ...ON, copy: { developer: { ...COPY, headline: 'x'.repeat(HOUSE_AD_COPY_LIMITS.headline + 1) } } }],
+    ['line over its limit', { ...ON, copy: { developer: { ...COPY, line: 'x'.repeat(HOUSE_AD_COPY_LIMITS.line + 1) } } }],
     ['http destination', { ...ON, destination: 'http://example.invalid/' }],
     ['not a URL', { ...ON, destination: 'example.invalid' }],
     ['credentials in the URL', { ...ON, destination: 'https://user:pass@example.invalid/' }],
@@ -48,7 +54,12 @@ test('nothing renders while any part of the config is missing', () => {
   ]
   for (const [why, config] of cases) {
     assert.equal(houseAdFor(config, 'developer', 'guide', 'ad_aside', '200x200'), null, why)
+    // The same test gates the privacy page's event list, so it never lists events left unsent.
+    assert.equal(houseAdOn(config, 'developer'), false, why)
   }
+  assert.equal(houseAdOn(ON, 'developer'), true)
+  const atLimits = Object.fromEntries(Object.entries(HOUSE_AD_COPY_LIMITS).map(([key, max]) => [key, 'x'.repeat(max)]))
+  assert.equal(houseAdOn({ ...ON, copy: { developer: { ...COPY, ...atLimits } } }, 'developer'), true, 'every line at its limit')
   assert.equal(houseAdFor(ON, 'developer', null, 'ad_aside', '200x200'), null, 'not a docs page')
   assert.equal(houseAdFor(ON, 'developer', '/guide/cli', 'ad_aside', '200x200'), null, 'a path is not a group')
 })
@@ -142,8 +153,8 @@ test('the privacy page lists the box\'s events only while it is on', () => {
     assert.ok(!off.includes(name), name)
     assert.ok(on.includes(name), name)
   }
-  assert.deepEqual(on.filter((name) => !HOUSE_AD_EVENTS.includes(name)), off)
-  assert.match(read('../.vitepress/components/AnalyticsEventList.vue'), /listedEvents\(houseAdOn\(HOUSE_AD_CONFIG\)\)/)
+  assert.deepEqual(on.filter((name) => !isHouseAdEvent(name)), off)
+  assert.match(read('../.vitepress/components/AnalyticsEventList.vue'), /listedEvents\(houseAdOn\(HOUSE_AD_CONFIG, 'developer'\)\)/)
 })
 
 test('every box holds a fixed size, its name, in CSS: reserved before any copy loads (CLS 0)', () => {
@@ -160,7 +171,25 @@ test('every box holds a fixed size, its name, in CSS: reserved before any copy l
 
 test('switched off, the layout passes the theme no house ad slot at all', () => {
   const layout = read('../.vitepress/theme/Layout.vue')
-  assert.match(layout, /v-if="houseAd"\s+#aside-top/)
-  assert.match(layout, /v-if="houseAd"\s+#doc-footer-before/)
-  assert.match(layout, /const houseAd = houseAdOn\(HOUSE_AD_CONFIG\)/)
+  assert.match(layout, /v-if="houseAdHere"\s+#aside-top/)
+  assert.match(layout, /v-if="houseAdHere"\s+#doc-footer-before/)
+  assert.match(layout, /const houseAd = houseAdOn\(HOUSE_AD_CONFIG, 'developer'\)/)
+  assert.match(layout, /houseAd && docsPageGroupOf\(route\.path\) !== null/)
+})
+
+test('the built pages: off, none carries a box; on, only the docs pages do', () => {
+  const box = '<aside class="house-ad is-ad_aside is-200x200"><a href="https://example.invalid/?utm_medium=house_ad">x</a></aside>'
+  const site: Record<string, string> = {
+    'index.html': '<main>home</main>',
+    'guide/cli.html': `<main>${box}</main>`,
+    'tools/metronome.html': '<main>tool</main>',
+    'assets/app.js': 'class="house-ad"',
+  }
+  const output = (pages: Record<string, string>, on: boolean) =>
+    houseAdProblems({ on, paths: Object.keys(pages), read: (path) => pages[path] ?? '' })
+  assert.deepEqual(output({ ...site, 'guide/cli.html': '<main>guide</main>' }, false), [])
+  assert.deepEqual(output(site, true), [])
+  assert.deepEqual(output(site, false), ['guide/cli.html: carries a house ad while it is switched off'])
+  assert.deepEqual(output({ ...site, 'tools/metronome.html': box }, true), ['tools/metronome.html: carries a house ad, but it is not a docs page'])
+  assert.deepEqual(output({ 'assets/app.js': '' }, false), ['no HTML page in the build'])
 })

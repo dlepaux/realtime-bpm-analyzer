@@ -41,6 +41,8 @@ press **Start**. Nothing flashes, and nothing plays, until you do.
 
 <ToolboxEntry placement="app_below_tool" />
 
+<HouseAdSlot at="ad_tool" />
+
 ## How it works
 
 - **It hears the kick.** The open-source library finds each kick drum in your
@@ -80,6 +82,8 @@ Want the tempo instead? [Tap it](/tap-tempo), or detect it with the
 - **Full screen and the awake screen depend on the browser.** iPhone Safari,
   for one, can't show a web page full screen, so there the light fills the
   browser's window instead.
+
+<HouseAdSlot at="ad_section" />
 
 ## Frequently asked questions
 

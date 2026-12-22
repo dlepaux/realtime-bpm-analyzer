@@ -38,6 +38,8 @@ Click any value to copy it.
 
 <ToolboxEntry placement="app_below_tool" />
 
+<HouseAdSlot at="ad_tool" />
+
 ## The formula
 
 One beat is a quarter note, and one minute is 60,000 milliseconds, so:
@@ -76,6 +78,8 @@ Common tempos, in milliseconds:
 Don't know the tempo? [Tap it](/tap-tempo), or let the [BPM Analyzer](/)
 detect it from the track itself. Cutting video? The
 [BPM to frames calculator](/bpm-to-frames) gives the beat in frames.
+
+<HouseAdSlot at="ad_section" />
 
 ## Frequently asked questions
 

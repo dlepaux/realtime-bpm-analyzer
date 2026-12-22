@@ -41,6 +41,8 @@ common frame rate, for cutting video on the beat. Click any value to copy it.
 
 <ToolboxEntry placement="app_below_tool" />
 
+<HouseAdSlot at="ad_tool" />
+
 ## The formula
 
 One beat lasts 60 ÷ BPM seconds, so:
@@ -84,6 +86,8 @@ Don't know the tempo? Find it from the file with the
 For a marker on every beat in your editor, drop the file on the
 [video BPM finder](/video-bpm#export-beat-markers) and export beat markers. They
 suit songs with a steady tempo.
+
+<HouseAdSlot at="ad_section" />
 
 ## Frequently asked questions
 

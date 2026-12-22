@@ -1180,6 +1180,12 @@ jobs:
       - name: Check SEO output
         run: npm run verify:seo -w docs
 
+      # The house ad on the built pages: switched off, no page carries any part of a box;
+      # switched on, the docs' own pages do, the home and the tool pages carry both boxes of the
+      # A/B test and draw one at random, and no other page carries any.
+      - name: Check the house ad output
+        run: npm run verify:house-ad -w docs
+
       # The analytics contract in Chrome: the built site, served under its production
       # hostname, must send one page_view per page and hits carrying exactly their own params.
       # Every Google Analytics request is aborted and its hosts resolve to the runner itself, so

@@ -20,6 +20,7 @@
     "test:analytics-contract": "node --test scripts/analytics-contract.e2e.ts",
     "test:mic-denied": "node --test scripts/mic-denied.e2e.ts",
     "verify:extension-switch": "node scripts/verify-extension-switch.ts",
+    "verify:house-ad": "node scripts/verify-house-ad.ts",
     "verify:seo": "node scripts/verify-seo.ts",
     "lint:fix": "eslint . --fix",
     "verify": "npm run typecheck && npm run lint && npm test",

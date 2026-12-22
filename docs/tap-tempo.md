@@ -38,6 +38,8 @@ taps into beats per minute (BPM) as you go and tells you how steady they are.
 
 <ToolboxEntry placement="app_below_tool" />
 
+<HouseAdSlot at="ad_tool" />
+
 ## How tap tempo works
 
 Each tap is timestamped to a fraction of a millisecond. Rather than averaging
@@ -55,6 +57,8 @@ Prefer not to tap? The [BPM Analyzer](/) finds the tempo automatically from a
 file, your microphone or a radio stream.
 
 <ExtensionMention lead="Music playing in a Chrome or Edge tab?" tail="shows its tempo right on the page, with no tapping." />
+
+<HouseAdSlot at="ad_section" />
 
 ## Frequently asked questions
 

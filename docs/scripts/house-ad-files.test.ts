@@ -5,7 +5,7 @@ import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,12 +20,13 @@ const FILES: Record<string, string> = {
 }
 const LIST = Object.entries(FILES).map(([name, text]) => `${sum(text)}  ${name}\n`).join('')
 
-/** What the server answers: a text, or null for a request it never answers. Anything else is a 404. */
-let answers: Record<string, string | null> = {}
+/** What the server answers: a text, null for a request it never answers, or an answer written by hand. Anything else is a 404. */
+let answers: Record<string, string | null | ((response: ServerResponse) => void)> = {}
 let address = ''
 const server = createServer((request, response) => {
   const answer = answers[(request.url ?? '').replace('/v1/', '')]
   if (answer === null) return
+  if (typeof answer === 'function') return answer(response)
   response.writeHead(answer === undefined ? 404 : 200).end(answer)
 })
 const folder = mkdtempSync(join(tmpdir(), 'house-ad-'))
@@ -66,6 +67,18 @@ test('it refuses an answer that is not the file: a file or a list not there, or 
   await assert.rejects(fetchHouseAd(version()), /sha256sums\.txt could not be fetched: the answer is 404/)
   // Port 9 is refused by fetch itself, so nothing on the machine can answer.
   await assert.rejects(fetchHouseAd({ ...version(), address: 'http://127.0.0.1:9/' }), /sha256sums\.txt could not be fetched: fetch failed \(.+\)/)
+})
+
+test('it refuses a redirect, even to the very bytes the list names', async () => {
+  answers['moved.css'] = FILES['house-ad.css']!
+  answers['house-ad.css'] = (response) => { response.writeHead(302, { location: `${address}moved.css` }).end() }
+  await assert.rejects(fetchHouseAd(version()), /house-ad\.css could not be fetched: fetch failed \(unexpected redirect\)/)
+})
+
+test('it stops reading a file at the cap, without waiting for its end', { timeout: 5000 }, async () => {
+  // The answer never ends, so a check of the size made after the read would only see the timeout.
+  answers['boxes.json'] = (response) => { response.writeHead(200).write('x'.repeat(256 * 1024 + 1)) }
+  await assert.rejects(fetchHouseAd(version(), 1000), /boxes\.json could not be fetched: the answer is larger than 256 KB/)
 })
 
 test('it gives up on a server that never answers', { timeout: 5000 }, async () => {

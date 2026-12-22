@@ -21,6 +21,11 @@ const LICENCE = 'OFL.txt'
 const SERVED = ['house-ad.css', 'archivo-ad.woff2', LICENCE]
 /** For the whole version, not each file. */
 const TIMEOUT_MS = 20_000
+/**
+ * For each file, the list included, so that a wrong answer can't fill the build's memory before its
+ * checksum is read. The largest file of the first version is 38 KB, so a box has room to grow.
+ */
+const MAX_BYTES = 256 * 1024
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
 
@@ -30,11 +35,28 @@ function reasonOf(error: unknown): string {
   return error.cause instanceof Error ? `${error.message} (${error.cause.message})` : error.message
 }
 
+/** The answer's bytes, read no further than the cap: the length an answer states can be wrong or missing. */
+async function readCapped(response: Response): Promise<Uint8Array> {
+  const reader = response.body?.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
+    size += part.value.length
+    if (size > MAX_BYTES) {
+      await reader?.cancel()
+      throw new Error(`the answer is larger than ${MAX_BYTES / 1024} KB, the most a file may hold`)
+    }
+    chunks.push(part.value)
+  }
+  return Buffer.concat(chunks)
+}
+
 async function fetchBytes(url: string, signal: AbortSignal): Promise<Uint8Array> {
   try {
-    const response = await fetch(url, { signal })
+    // The version is at its address or nowhere: a redirect could lead the build to any host.
+    const response = await fetch(url, { signal, redirect: 'error' })
     if (!response.ok) throw new Error(`the answer is ${response.status}`)
-    return new Uint8Array(await response.arrayBuffer())
+    return await readCapped(response)
   } catch (error) {
     throw new Error(`House ad: ${url} could not be fetched: ${reasonOf(error)}`, { cause: error })
   }

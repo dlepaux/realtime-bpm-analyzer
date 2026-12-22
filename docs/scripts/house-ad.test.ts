@@ -231,9 +231,9 @@ test('every docs box holds a fixed size, its name, in CSS: reserved before anyth
   assert.doesNotMatch(css + read('../.vitepress/components/HouseAdSlot.vue'), /ClientOnly|onMounted/)
 })
 
-test('a box keeps its fetched markup and gets only our link, and each place shows its own box', () => {
+test('a box keeps its fetched markup and gets only our link, marked as an ad\'s, and each place shows its own box', () => {
   assert.equal(houseAdMarkup('<div><a class="x" href="https://old.invalid/" title="y">z</a></div>', 'https://new.invalid/?a=$&&b=2'),
-    '<div><a class="x" href="https://new.invalid/?a=$&amp;&amp;b=2" title="y">z</a></div>')
+    '<div><a class="x" href="https://new.invalid/?a=$&amp;&amp;b=2" rel="sponsored" title="y">z</a></div>')
   const component = read('../.vitepress/components/HouseAd.vue')
   assert.match(component, /v-html="houseAdMarkup\(BOX\[placement\]\.markup, ad\.href\)"/)
   for (const [place, name, file] of [['ad_aside', 'box200x200', '200x200'], ['ad_inline', 'box300x250', '300x250'], ['ad_section', 'boxWideA', 'wide-a'], ['ad_tool', 'boxWideB', 'wide-b']]) {

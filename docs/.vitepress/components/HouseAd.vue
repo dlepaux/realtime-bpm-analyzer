@@ -9,7 +9,7 @@
 // when the box is first half on screen; the click event on each click, the middle button's
 // included. Both carry the box's closed-set names, never the address. The box is the
 // product's own markup, which the build fetched and checked (tools/house-ad-files.ts), with only its link
-// rewritten.
+// rewritten and marked as an ad's.
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import { useAnalytics } from '../composables/useAnalytics'

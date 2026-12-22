@@ -140,9 +140,10 @@ export function houseAdFor(
 /**
  * A fetched box with our link in place of its own, which carries no UTM tag. A URL's href
  * holds no quote (the parser encodes it), so escaping the ampersands makes it safe in the attribute.
+ * The link also says that it is an ad, for search engines: rel="sponsored".
  */
 export function houseAdMarkup(box: string, href: string): string {
-  return box.replace(/ href="[^"]*"/, () => ` href="${href.replaceAll('&', '&amp;')}"`)
+  return box.replace(/ href="[^"]*"/, () => ` href="${href.replaceAll('&', '&amp;')}" rel="sponsored"`)
 }
 
 /**

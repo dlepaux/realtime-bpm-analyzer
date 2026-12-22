@@ -390,6 +390,8 @@ const COLLECTED_BY_GA = new Set(['page_view', 'user_engagement', 'scroll', 'clic
 test('every event sent is in the catalogue, with declared params only, and nothing broke the page', () => {
   const ours = new Set(Object.values(EVENTS as Record<string, EventSpec>).flatMap((spec) => Object.keys(spec.params)))
   for (const hit of hits) {
+    // The website privacy page says that every event carries the page's address.
+    assert.equal(new URL(hit.location).hostname, PRODUCTION_HOST, hit.name)
     if (COLLECTED_BY_GA.has(hit.name)) {
       // A stale value would show here too: none of the site's params belongs on GA's own events.
       for (const key of Object.keys(hit.params)) assert.ok(!ours.has(key), `${hit.name} carries ${key}`)

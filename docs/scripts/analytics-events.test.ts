@@ -96,6 +96,8 @@ test('every event says in a sentence what it tells Google, and when it repeats',
     assert.match(spec.repeats, /^[A-Z].*\.$/, `${name}: repeats note`)
     // The page that prints these must never promise more than the site does (privacy-wording.test.ts).
     assert.doesNotMatch(spec.privacy, /https?:|www\./, name)
+    // Google's tag attaches the page's address to every event (analytics-contract.e2e.ts sees it on each).
+    assert.doesNotMatch(spec.privacy, /carries no address|never the page['’]s address/i, name)
   }
 })
 

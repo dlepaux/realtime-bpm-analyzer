@@ -26,7 +26,7 @@ import {
   musicianPageGroupOf,
   type HouseAdConfig,
 } from '../.vitepress/tools/house-ad.ts'
-import { HOUSE_AD_CONFIG } from '../.vitepress/tools/house-ad-config.ts'
+import { HOUSE_AD_BOXES, HOUSE_AD_CONFIG } from '../.vitepress/tools/house-ad-config.ts'
 import { houseAdPickHead, houseAdPickSnippet, houseAdVariant, pickHouseAd, type HouseAdVariant } from '../.vitepress/tools/house-ad-pick.ts'
 import { freeTools } from '../.vitepress/tools/tool-list.ts'
 import { houseAdProblems } from './house-ad-output.ts'
@@ -36,11 +36,10 @@ const ON: HouseAdConfig = { enabled: true, destination: 'https://example.invalid
 const SIZES = ['200x200', '300x250'] as const
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('the committed config is off, so no page shows a box', () => {
-  assert.equal(houseAdOn(HOUSE_AD_CONFIG), false)
-  for (const group of HOUSE_AD_PAGE_GROUPS) {
-    assert.equal(houseAdFor(HOUSE_AD_CONFIG, group, 'ad_aside', '200x200'), null)
-  }
+test('the committed config is on, leads to the waitlist campaign and names a version of the boxes', () => {
+  assert.equal(houseAdOn(HOUSE_AD_CONFIG), true)
+  assert.deepEqual(HOUSE_AD_CONFIG, { enabled: true, destination: 'https://tessarel.io/', campaign: 'tessarel_waitlist' })
+  assert.ok(HOUSE_AD_BOXES)
 })
 
 test('nothing renders while any part of the config is missing', () => {

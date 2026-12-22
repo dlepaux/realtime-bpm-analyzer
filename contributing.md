@@ -63,6 +63,8 @@ The root scripts delegate to the workspaces. Run a workspace's own script with `
 
 `npm run docs:dev` serves the site locally. It doesn't start the examples' dev servers, which the docs embed: run `npm run examples:dev` in a second terminal, and each embed loads once its server answers.
 
+While the site's house ad is on (`docs/.vitepress/tools/house-ad-config.ts`), `npm run docs:build` and `npm run docs:dev` fetch its boxes from `tessarel.io`, and a failed fetch fails either one.
+
 Each port reads the same `conformance/vectors.json`, whose readme is the contract a port is tested against. Build and test a port from its folder:
 
 - Java: `./mvnw verify` (CI builds with JDK 21, and runs the tests on Java 8 too)

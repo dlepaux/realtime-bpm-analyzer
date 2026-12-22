@@ -30,9 +30,17 @@ declare module '*.css' {
 // start. It is `null` when the GitHub API call failed (rate limit, offline CI,
 // network blip) — components MUST handle the null case and degrade gracefully.
 declare const __GITHUB_STAR_COUNT__: number | null
+// The house ad's test in this build (tools/house-ad-pick.ts), or `off` while the switch is off.
+declare const __HOUSE_AD_VARIANT__: 'draw' | 'a' | 'b' | 'off'
 
 // A stylesheet as a string, for the demo's later pages (extension-scenes-styles.ts).
 declare module '*.css?inline' {
   const css: string
   export default css
+}
+
+// A house ad box's fetched markup as a string (HouseAd.vue).
+declare module '*.html?raw' {
+  const html: string
+  export default html
 }

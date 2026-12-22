@@ -13,6 +13,10 @@ import { fallbackDescription, SITE_DESCRIPTION } from './tools/page-description'
 import { EXTENSION_SHARE_IMAGE, excludedSources, extensionHomeHero, extensionPageSchema, llmsWithExtension } from './tools/extension-promo'
 import { gaLoaderScript } from './tools/analytics-loader'
 import { SITE_URL } from './tools/site-url'
+import { houseAdFontPreload, houseAdOn } from './tools/house-ad'
+import { HOUSE_AD_BOXES, HOUSE_AD_CONFIG } from './tools/house-ad-config'
+import { fetchHouseAd, houseAdAddress, houseAdFiles, writeHouseAd } from './tools/house-ad-files'
+import { houseAdPickHead, houseAdVariant } from './tools/house-ad-pick'
 
 const require = createRequire(import.meta.url)
 // The library's version, through its workspace link (packages/realtime-bpm-analyzer)
@@ -100,6 +104,17 @@ function shareHead(url: string, title: string, description: string, image: Share
   ]
 }
 
+// The house ad's box, fixed for a review build, or drawn by each page load.
+const HOUSE_AD_VARIANT = houseAdVariant(process.env.HOUSE_AD_VARIANT)
+
+// Where HouseAd.vue imports the house ad's boxes from: fetched by each build with the ad on, never committed.
+const HOUSE_AD_FOLDER = fileURLToPath(new URL('./assets/house-ad/', import.meta.url))
+async function takeHouseAd(): Promise<void> {
+  if (!HOUSE_AD_BOXES) throw new Error('House ad: switched on, but tools/house-ad-config.ts names no version of its boxes')
+  const address = houseAdAddress(HOUSE_AD_BOXES.address, process.env.HOUSE_AD_TEST_ADDRESS)
+  writeHouseAd(await fetchHouseAd({ ...HOUSE_AD_BOXES, address }), HOUSE_AD_FOLDER, ['200x200', '300x250', 'wide-a', 'wide-b'])
+}
+
 export default defineConfig({
   title: "Realtime BPM Analyzer",
   titleTemplate: ":title | Realtime BPM Analyzer",
@@ -135,9 +150,26 @@ export default defineConfig({
   // Pass-through to the underlying Vite build. We use `define` to bake the
   // build-time star count into the bundle so the GithubStarSupport component
   // can render it as a literal — no runtime fetch, no rate-limit risk.
+  // Switched off, the house ad's tags are taken out as the templates compile, so the pages are built as
+  // if they had none. A component that renders null leaves a `<!---->` in the HTML, and one that renders
+  // an empty text makes Vue hydrate its neighbour against the wrong element, which loses its listeners.
+  vue: {
+    template: {
+      compilerOptions: {
+        nodeTransforms: houseAdOn(HOUSE_AD_CONFIG)
+          ? []
+          : [(node, context) => {
+              if (node.type === 1 && node.tag === 'HouseAdSlot') context.removeNode()
+            }],
+      },
+    },
+  },
+
   vite: {
+    plugins: houseAdFiles(houseAdOn(HOUSE_AD_CONFIG), HOUSE_AD_FOLDER, takeHouseAd),
     define: {
       __GITHUB_STAR_COUNT__: JSON.stringify(GITHUB_STAR_COUNT),
+      __HOUSE_AD_VARIANT__: JSON.stringify(houseAdOn(HOUSE_AD_CONFIG) ? HOUSE_AD_VARIANT : 'off'),
     },
     resolve: {
       alias: [
@@ -147,8 +179,25 @@ export default defineConfig({
           find: /^.*\/VPDocFooterLastUpdated\.vue$/,
           replacement: fileURLToPath(new URL('./theme/LastUpdated.vue', import.meta.url)),
         },
+        // Switched off, the house ad's boxes, stylesheet and font stay out of the build altogether.
+        ...(houseAdOn(HOUSE_AD_CONFIG)
+          ? []
+          : [{
+              find: /^.*\/HouseAd(Slot)?\.vue$/,
+              replacement: fileURLToPath(new URL('./components/house-ad-off.ts', import.meta.url)),
+            }]),
       ],
     },
+  },
+
+  // Not in transformPageData's frontmatter.head: VitePress re-creates those tags on a route change, which
+  // would run the pick script a second time.
+  transformHead: ({ page, assets }) => {
+    const pathname = `/${page.replace(/\.md$/, '')}`
+    return [
+      ...houseAdFontPreload(HOUSE_AD_CONFIG, pathname, assets),
+      ...houseAdPickHead(HOUSE_AD_CONFIG, pathname, HOUSE_AD_VARIANT),
+    ]
   },
 
   // What goes live with the extension but can't be a page: public/ would publish the

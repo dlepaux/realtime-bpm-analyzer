@@ -39,6 +39,8 @@ tempo, pick a time signature and a subdivision, and press **Start** or
 
 <ToolboxEntry placement="app_below_tool" />
 
+<HouseAdSlot at="ad_tool" />
+
 ## Built for practice
 
 - **Accurate timing.** Clicks are booked on the audio clock about a tenth of
@@ -54,6 +56,8 @@ automatically with the [BPM Analyzer](/). Setting up a delay to match? Use the
 [BPM to ms calculator](/bpm-to-ms).
 
 <ExtensionMention lead="Learning a song in a Chrome or Edge tab?" tail="shows its tempo, so you can set the click to match." />
+
+<HouseAdSlot at="ad_section" />
 
 ## Frequently asked questions
 

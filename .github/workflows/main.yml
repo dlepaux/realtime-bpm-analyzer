@@ -1181,7 +1181,8 @@ jobs:
         run: npm run verify:seo -w docs
 
       # The house ad on the built pages: switched off, no page carries any part of a box;
-      # switched on, only the docs' own pages do, never the frozen musician pages.
+      # switched on, the docs' own pages do, the home and the tool pages carry both boxes of the
+      # A/B test and draw one at random, and no other page carries any.
       - name: Check the house ad output
         run: npm run verify:house-ad -w docs
 

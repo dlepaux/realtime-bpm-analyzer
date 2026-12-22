@@ -3,6 +3,7 @@ import { inBrowser, type EnhanceAppContext, type Theme } from 'vitepress'
 import { trackRouteChange } from '../composables/useAnalytics'
 import { needsFullLoad } from '../tools/musician-pages'
 import ExampleEmbed from '../components/ExampleEmbed.vue'
+import HouseAdSlot from '../components/HouseAdSlot.vue'
 import ToolboxEntry from '../components/ToolboxEntry.vue'
 import Layout from './Layout.vue'
 import './tokens.css'
@@ -19,6 +20,8 @@ export default {
     app.component('ExampleEmbed', ExampleEmbed)
     // The tool pages put it under their tool.
     app.component('ToolboxEntry', ToolboxEntry)
+    // The tool pages hold both places of the house ad's test.
+    app.component('HouseAdSlot', HouseAdSlot)
     if (!inBrowser) return
     // In-site page views come from the router, not from GA4's history tracking.
     router.onAfterRouteChange = trackRouteChange

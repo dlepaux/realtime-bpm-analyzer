@@ -49,6 +49,8 @@ microphone.
 
 <ToolboxEntry placement="app_below_tool" />
 
+<HouseAdSlot at="ad_tool" />
+
 ## From BPM to frames
 
 One beat lasts 60 ÷ BPM seconds, so:
@@ -116,6 +118,8 @@ made in your browser, from audio that never leaves your device.
   mix, can hide it. Pick a section with drums or bass.
 
 Don't trust a reading? [Tap along](/tap-tempo) to check it.
+
+<HouseAdSlot at="ad_section" />
 
 ## Frequently asked questions
 

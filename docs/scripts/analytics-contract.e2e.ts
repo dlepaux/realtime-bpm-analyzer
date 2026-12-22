@@ -22,6 +22,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import puppeteer, { type Browser, type HTTPRequest, type Page } from 'puppeteer'
 import { EVENTS, type EventSpec } from '../.vitepress/tools/analytics-events.ts'
+import { HOUSE_AD_CONFIG } from '../.vitepress/tools/house-ad-config.ts'
+import { houseAdOn } from '../.vitepress/tools/house-ad.ts'
 import { GTAG_SRC } from '../.vitepress/tools/analytics-loader.ts'
 import { PRODUCTION_HOST, SITE_URL } from '../.vitepress/tools/site-url.ts'
 import { APP_ORIGIN } from '../.vitepress/tools/toolbox-entry.ts'
@@ -42,6 +44,8 @@ const hits: Hit[] = []
 const blocked: string[] = []
 /** Requests for the musician app's origin, answered with a stub page so a click into it completes. */
 const appRequests: string[] = []
+/** Requests for the house ad's destination, answered the same way. */
+const adRequests: string[] = []
 const pageErrors: string[] = []
 let browser: Browser
 let page: Page
@@ -80,6 +84,10 @@ async function route(request: HTTPRequest): Promise<void> {
     appRequests.push(url)
     return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><title>App stub</title>' })
   }
+  if (HOUSE_AD_CONFIG.destination && new URL(url).origin === new URL(HOUSE_AD_CONFIG.destination).origin) {
+    adRequests.push(url)
+    return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Product stub</title>' })
+  }
   // A beacon's body can be missing from postData(); fetchPostData() reads it back from the browser.
   if (COLLECT.test(url)) {
     hits.push(...parseHits(url, request.postData() ?? (await request.fetchPostData().catch(() => undefined))))
@@ -113,6 +121,10 @@ before(async () => {
   page = await (await browser.createBrowserContext()).newPage()
   page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS)
   page.on('pageerror', (error) => pageErrors.push(String(error)))
+  // A built page that hydrates against the wrong element throws nothing, but loses its listeners and so its events.
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Hydration')) pageErrors.push(`${page.url()}: ${message.text()}`)
+  })
   await page.setRequestInterception(true)
   page.on('request', (request) => void route(request))
 })
@@ -304,6 +316,71 @@ test('opening the toolbox sends where the entry sits, and nothing else, as the p
     assert.deepEqual(clicks().map((hit) => hit.params), [{ placement: 'app_nav' }])
   } finally {
     await page.setViewport(DEFAULT_VIEWPORT)
+  }
+})
+
+// The house ad's A/B test (tools/house-ad-pick.ts). Off, verify-house-ad.ts holds that no page has a box.
+const HOUSE_AD_OFF = !houseAdOn(HOUSE_AD_CONFIG) && 'the house ad is switched off'
+const adEvents = (mark: number) => hits.slice(mark)
+  .filter((hit) => hit.name.startsWith('house_ad_') && hit.params.page_group === 'home')
+  .map((hit) => [hit.name, hit.params])
+/** The boxes a visitor sees: the utm_content of each link that is not hidden. */
+const shownBoxes = () => page.$$eval('.house-ad-slot a', (links) =>
+  links.filter((link) => link.checkVisibility()).map((link) => new URL((link as HTMLAnchorElement).href).searchParams.get('utm_content')))
+const scrollToBox = () => page.$$eval('.house-ad-slot', (slots) =>
+  slots.find((slot) => slot.checkVisibility())?.scrollIntoView({ block: 'center' }))
+
+// The one way a home or tool page opens without a full load is Back from a docs page: a new page view, so
+// a new draw. The visit draws A, then B, and each box is counted once, under its own name.
+test('the home shows, counts and links only the box drawn, and Back draws again', { skip: HOUSE_AD_OFF }, async () => {
+  type Drawn = Window & { draw?: number; sameDocument?: true }
+  const { identifier } = await page.evaluateOnNewDocument(() => {
+    const random = Math.random
+    ;(window as Drawn).draw = 0.4999
+    Math.random = () => (window as Drawn).draw ?? random()
+  })
+  await page.setViewport(DESKTOP)
+  try {
+    const mark = await openFresh('/')
+    assert.deepEqual(await shownBoxes(), ['home-ad_section-wide'])
+    const sectionParams = { placement: 'ad_section', page_group: 'home', creative: 'wide' }
+    await scrollToBox()
+    await waitFor('the view of box A', () => adEvents(mark).length >= 1)
+    // Away and back: still one view.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await scrollToBox()
+    await page.evaluate(() => { (window as Drawn).sameDocument = true })
+    await page.$eval('.vp-doc a[href^="/guide/"]', (link) => (link as HTMLElement).click())
+    await page.waitForSelector('.house-ad.is-ad_aside, .house-ad.is-ad_inline')
+
+    await page.evaluate(() => { (window as Drawn).draw = 0.5 })
+    await page.goBack()
+    await page.waitForSelector('.house-ad-slot')
+    assert.equal(await page.evaluate(() => (window as Drawn).sameDocument), true, 'Back loaded a new document')
+    assert.deepEqual(await shownBoxes(), ['home-ad_tool-wide'])
+    await scrollToBox()
+    await waitFor('the view of box B', () => adEvents(mark).length >= 2)
+    const toolParams = { ...sectionParams, placement: 'ad_tool' }
+    assert.deepEqual(adEvents(mark), [['house_ad_view', sectionParams], ['house_ad_view', toolParams]])
+
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.house-ad-slot--ad_tool a')])
+    const opened = adRequests.map((url) => Object.fromEntries(new URL(url).searchParams))
+    assert.deepEqual(opened.map(({ utm_content, utm_medium }) => [utm_medium, utm_content]), [['house_ad', 'home-ad_tool-wide']])
+    await waitFor('house_ad_click', () => adEvents(mark).length >= 3)
+    assert.deepEqual(adEvents(mark).slice(2), [['house_ad_click', toolParams]])
+  } finally {
+    await page.removeScriptToEvaluateOnNewDocument(identifier)
+    await page.setViewport(DEFAULT_VIEWPORT)
+  }
+})
+
+test('without JavaScript the home shows box A', { skip: HOUSE_AD_OFF }, async () => {
+  await page.setJavaScriptEnabled(false)
+  try {
+    await page.goto(`${SITE_URL}/`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
+    assert.deepEqual(await shownBoxes(), ['home-ad_section-wide'])
+  } finally {
+    await page.setJavaScriptEnabled(true)
   }
 })
 

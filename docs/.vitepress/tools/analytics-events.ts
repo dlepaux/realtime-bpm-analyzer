@@ -155,7 +155,7 @@ export const PARAMS = {
   // Read from the BigQuery export like the ones above, so they need no Custom definition in GA4.
   /** The group of pages a box sits on, by name, such as the guides: never the address. */
   page_group: { type: 'enum', values: [...HOUSE_AD_PAGE_GROUPS], scope: 'none' },
-  /** The box's size, which is also its copy's: one creative per size. */
+  /** The box's format, which is also its copy's: one creative per format. */
   creative: { type: 'enum', values: [...HOUSE_AD_CREATIVES], scope: 'none' },
 } as const satisfies Record<string, ParamSpec>
 
@@ -345,12 +345,12 @@ export const EVENTS = {
   house_ad_view: {
     params: { placement: 'required', page_group: 'required', creative: 'required' },
     repeats: 'At most once per box per page view, the first time it is at least half on screen.',
-    privacy: 'When a box about our other product first comes into view: where it sits, on which group of pages (such as the guides) and its size. Never the page’s address.',
+    privacy: 'When a box about our other product first comes into view: where it sits, on which page or group of pages (such as the home, the metronome or the guides) and its format. Never the page’s address. The home and the tool pages show the box in one of two places, picked at random each time a page opens; the pick is not stored.',
   },
   house_ad_click: {
     params: { placement: 'required', page_group: 'required', creative: 'required' },
     repeats: 'Each click.',
-    privacy: 'When you click a box about our other product: where it sits, on which group of pages and its size. The event itself carries no address.',
+    privacy: 'When you click a box about our other product: where it sits, on which page or group of pages and its format. The event itself carries no address.',
   },
   extension_demo_control: {
     params: { action: 'required' },

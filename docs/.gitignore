@@ -3,6 +3,9 @@
 .vitepress/cache
 .vitepress/.temp
 
+# The house ad's boxes, fetched by the build and never committed (.vitepress/tools/house-ad-files.ts)
+.vitepress/assets/house-ad/
+
 # TypeDoc legacy HTML output (we use markdown now)
 docs/
 api/

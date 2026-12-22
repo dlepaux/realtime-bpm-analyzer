@@ -49,7 +49,8 @@ let page: Page
 /** The events in one GA4 request: shared params in the URL, one line per event in the body. */
 function parseHits(url: string, body: string | undefined): Hit[] {
   const shared = new URL(url).searchParams
-  const lines = body ? body.split('\n').filter(Boolean) : ['']
+  // gtag.js ends each batched event's line with \r\n: split on \n alone, its last value kept the \r.
+  const lines = body ? body.split(/\r?\n/).filter(Boolean) : ['']
   return lines.map((line) => {
     const all = new URLSearchParams(shared)
     for (const [key, value] of new URLSearchParams(line)) all.set(key, value)

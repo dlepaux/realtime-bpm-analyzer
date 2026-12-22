@@ -21,10 +21,10 @@ const FILES: Record<string, string> = {
 const LIST = Object.entries(FILES).map(([name, text]) => `${sum(text)}  ${name}\n`).join('')
 
 /** What the server answers: a text, null for a request it never answers, or an answer written by hand. Anything else is a 404. */
-let answers: Record<string, string | null | ((response: ServerResponse) => void)> = {}
+let answers = new Map<string, string | null | ((response: ServerResponse) => void)>()
 let address = ''
 const server = createServer((request, response) => {
-  const answer = answers[(request.url ?? '').replace('/v1/', '')]
+  const answer = answers.get((request.url ?? '').replace('/v1/', ''))
   if (answer === null) return
   if (typeof answer === 'function') return answer(response)
   response.writeHead(answer === undefined ? 404 : 200).end(answer)
@@ -35,7 +35,7 @@ before(async () => {
   await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening))
   address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/`
 })
-beforeEach(() => { answers = { ...FILES, 'sha256sums.txt': LIST } })
+beforeEach(() => { answers = new Map([...Object.entries(FILES), ['sha256sums.txt', LIST]]) })
 after(() => {
   server.closeAllConnections()
   server.close()
@@ -50,39 +50,39 @@ test('it takes the files the pinned list names, byte for byte', async () => {
 })
 
 test('it refuses a list that is not the pinned one, even when every file matches it', async () => {
-  answers['house-ad.css'] = '.changed{}'
-  answers['sha256sums.txt'] = LIST.replace(sum(FILES['house-ad.css']!), sum('.changed{}'))
+  answers.set('house-ad.css', '.changed{}')
+  answers.set('sha256sums.txt', LIST.replace(sum(FILES['house-ad.css']!), sum('.changed{}')))
   await assert.rejects(fetchHouseAd(version()), /sha256sums\.txt has the sha256 [0-9a-f]{64}, not the pinned/)
 })
 
 test('it refuses a file that differs from the list', async () => {
-  answers['house-ad.css'] = '.changed{}'
+  answers.set('house-ad.css', '.changed{}')
   await assert.rejects(fetchHouseAd(version()), /house-ad\.css has the sha256 [0-9a-f]{64}, not its list's/)
 })
 
 test('it refuses an answer that is not the file: a file or a list not there, or no server', async () => {
-  delete answers['archivo-ad.woff2']
+  answers.delete('archivo-ad.woff2')
   await assert.rejects(fetchHouseAd(version()), /archivo-ad\.woff2 could not be fetched: the answer is 404/)
-  delete answers['sha256sums.txt']
+  answers.delete('sha256sums.txt')
   await assert.rejects(fetchHouseAd(version()), /sha256sums\.txt could not be fetched: the answer is 404/)
   // Port 9 is refused by fetch itself, so nothing on the machine can answer.
   await assert.rejects(fetchHouseAd({ ...version(), address: 'http://127.0.0.1:9/' }), /sha256sums\.txt could not be fetched: fetch failed \(.+\)/)
 })
 
 test('it refuses a redirect, even to the very bytes the list names', async () => {
-  answers['moved.css'] = FILES['house-ad.css']!
-  answers['house-ad.css'] = (response) => { response.writeHead(302, { location: `${address}moved.css` }).end() }
+  answers.set('moved.css', FILES['house-ad.css']!)
+  answers.set('house-ad.css', (response) => { response.writeHead(302, { location: `${address}moved.css` }).end() })
   await assert.rejects(fetchHouseAd(version()), /house-ad\.css could not be fetched: fetch failed \(unexpected redirect\)/)
 })
 
 test('it stops reading a file at the cap, without waiting for its end', { timeout: 5000 }, async () => {
   // The answer never ends, so a check of the size made after the read would only see the timeout.
-  answers['boxes.json'] = (response) => { response.writeHead(200).write('x'.repeat(256 * 1024 + 1)) }
+  answers.set('boxes.json', (response) => { response.writeHead(200).write('x'.repeat(256 * 1024 + 1)) })
   await assert.rejects(fetchHouseAd(version(), 1000), /boxes\.json could not be fetched: the answer is larger than 256 KB/)
 })
 
 test('it gives up on a server that never answers', { timeout: 5000 }, async () => {
-  answers['boxes.json'] = null
+  answers.set('boxes.json', null)
   await assert.rejects(fetchHouseAd(version(), 100), /boxes\.json could not be fetched: .*timeout/)
 })
 

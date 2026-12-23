@@ -54,11 +54,11 @@ cookies in your browser and receives:
 - how you use the tools, as events tied to the random ID in the Google Analytics
   cookie, not to your name. Each event below is sent only when you do what it
   describes, and carries only what it lists. To every event, Google's tag also
-  attaches what it attaches to a page view: the page's address, the metronome's
-  settings included, and its title; the address of the page you came from; that random
-  ID and the number of your visit; your language and screen size; your browser and
-  operating system, with their versions. The events, each followed by its name in
-  Google Analytics:
+  attaches what it attaches to a page view: the page's address, including the metronome's
+  settings or the tempo a tool puts in it, and its title; the address of the page you
+  came from; that random ID and the number of your visit; your language and screen size;
+  your browser and operating system, with their versions. The events, each followed by its
+  name in Google Analytics:
 
 <AnalyticsEventList />
 

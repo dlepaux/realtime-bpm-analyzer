@@ -32,9 +32,11 @@ Clearing this site's data in your browser removes them.
 
 The BPM finder on the home page keeps the files you analyse there as "Your
 tracks": each file's name, size, tempo and length, and when you added it, up to
-500 files, with how you last sorted and filtered the list. They are kept in your
-browser's local storage, on this device, and are never sent anywhere. "Clear list"
-removes the tracks, and clearing this site's data removes everything.
+500 files, with how you last sorted and filtered the list. All of it is kept in
+your browser's local storage, on this device, and the list is never sent
+anywhere. When you open the metronome from a track, that track's tempo goes in
+the page's address, which Google Analytics receives. "Clear list" removes the
+tracks, and clearing this site's data removes everything.
 
 ## What the website measures
 
@@ -54,11 +56,11 @@ cookies in your browser and receives:
 - how you use the tools, as events tied to the random ID in the Google Analytics
   cookie, not to your name. Each event below is sent only when you do what it
   describes, and carries only what it lists. To every event, Google's tag also
-  attaches what it attaches to a page view: the page's address, the metronome's
-  settings included, and its title; the address of the page you came from; that random
-  ID and the number of your visit; your language and screen size; your browser and
-  operating system, with their versions. The events, each followed by its name in
-  Google Analytics:
+  attaches what it attaches to a page view: the page's address, including the metronome's
+  settings or the tempo a tool puts in it, and its title; the address of the page you
+  came from; that random ID and the number of your visit; your language and screen size;
+  your browser and operating system, with their versions. The events, each followed by its
+  name in Google Analytics:
 
 <AnalyticsEventList />
 
@@ -83,10 +85,12 @@ so everything above about Google Analytics applies to it. The two addresses
 share Google Analytics' cookie, so a visit that goes from one to the other
 counts as one visitor, and reports tell them apart by address.
 
-The app sends the events listed above for the tools it has, with one difference:
-when a file can't be analysed, `bpm_file_error` carries the name of the
-browser's error, such as `EncodingError`, never its message, because a message
-can quote the file's name. It also sends two events of its own:
+The app shows no box about our other product, so `house_ad_view` and
+`house_ad_click` are sent on the website only, never by the app. The app sends
+the other events listed above for the tools it has, with one difference: when a
+file can't be analysed, `bpm_file_error` carries the name of the browser's
+error, such as `EncodingError`, never its message, because a message can quote
+the file's name. The app also sends two events of its own:
 
 - When you open a tool from the app's menus, its home or its tools page: which
   tool, and from which of them. Opening the BPM finder this way sends no such
@@ -97,11 +101,14 @@ can quote the file's name. It also sends two events of its own:
 The app is its own address, so your browser keeps what it stores apart from the
 website's. The app has its own Your tracks list, holding the same details as the
 website's, and the two lists are never shared or merged: a track you analysed on
-one does not appear on the other. The app also keeps the metronome's settings,
-and the last three tools you used so its home shows them first. All of it stays
-in your browser's local storage, on this device, and is never sent anywhere. The
-list's clear button removes its tracks, and clearing the browser's data for
-app.realtime-bpm-analyzer.com removes everything the app kept.
+one does not appear on the other. The app also keeps the last three tools you
+used, so its home shows them first. Your tracks and that list of tools stay in
+your browser's local storage, on this device, and neither list is ever sent
+anywhere. The metronome's settings are kept there too, but they also go in the
+page's address, which Google Analytics receives, as does a track's tempo when
+you open the metronome from it. The list's clear button removes its tracks, and
+clearing the browser's data for app.realtime-bpm-analyzer.com removes everything
+the app kept.
 
 ## Your choices
 

@@ -53,7 +53,12 @@ cookies in your browser and receives:
   the address of that link, file downloads, and use of forms and site search;
 - how you use the tools, as events tied to the random ID in the Google Analytics
   cookie, not to your name. Each event below is sent only when you do what it
-  describes, and carries only what it lists, followed by its name in Google Analytics:
+  describes, and carries only what it lists. To every event, Google's tag also
+  attaches what it attaches to a page view: the page's address, the metronome's
+  settings included, and its title; the address of the page you came from; that random
+  ID and the number of your visit; your language and screen size; your browser and
+  operating system, with their versions. The events, each followed by its name in
+  Google Analytics:
 
 <AnalyticsEventList />
 
@@ -116,4 +121,4 @@ linked to your name.
 The site is run by David Lepaux. Questions:
 [d.lepaux@gmail.com](mailto:d.lepaux@gmail.com).
 
-_Last updated: 23 November 2026._
+_Last updated: 23 December 2026._

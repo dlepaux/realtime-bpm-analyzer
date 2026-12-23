@@ -340,17 +340,17 @@ export const EVENTS = {
   app_link_clicked: {
     params: { placement: 'required' },
     repeats: 'Each click.',
-    privacy: 'When you open the music toolbox app from this site: where the link sits (the top bar, the menu, or under the tool). The event itself carries no address.',
+    privacy: 'When you open the music toolbox app from this site: where the link sits (the top bar, the menu, or under the tool).',
   },
   house_ad_view: {
     params: { placement: 'required', page_group: 'required', creative: 'required' },
     repeats: 'At most once per box per page view, the first time it is at least half on screen.',
-    privacy: 'When a box about our other product first comes into view: where it sits, on which page or group of pages (such as the home, the metronome or the guides) and its format. Never the page’s address. The home and the tool pages show the box in one of two places, picked at random each time a page opens; the pick is not stored.',
+    privacy: 'When a box about our other product first comes into view: where it sits, on which page or group of pages (such as the home, the metronome or the guides) and its format. The home and the tool pages show the box in one of two places, picked at random each time a page opens; the pick is not stored.',
   },
   house_ad_click: {
     params: { placement: 'required', page_group: 'required', creative: 'required' },
     repeats: 'Each click.',
-    privacy: 'When you click a box about our other product: where it sits, on which page or group of pages and its format. The event itself carries no address.',
+    privacy: 'When you click a box about our other product: where it sits, on which page or group of pages and its format.',
   },
   extension_demo_control: {
     params: { action: 'required' },

@@ -75,6 +75,14 @@ test('website privacy: stream events are described as they are sent, with no add
   assert.doesNotMatch(read('../website-privacy.md'), /address of a stream/i)
 })
 
+// The metronome writes its settings into the page's address, and a link from a kept track carries the
+// track's tempo there. Google's tag attaches that address to every event, so neither stays on the device.
+test('website privacy: what goes in the address is not said to be never sent', () => {
+  const policy = read('../website-privacy.md')
+  assert.doesNotMatch(policy, /metronome's\s+settings(?:(?!\n\n)[\s\S])*never\s+sent/)
+  assert.match(policy.replace(/\s+/g, ' '), /When you open the metronome from a track, that track's tempo goes in the page's address/)
+})
+
 test('home FAQ: the audio answer also says the website measures its pages', () => {
   const answer = HOME_FAQ.find(({ q }) => q === 'Is my audio sent to a server?')
   assert.ok(answer)

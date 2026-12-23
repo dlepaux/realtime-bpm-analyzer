@@ -253,7 +253,7 @@ test('a page with a box preloads its font, from this site; no other page does, n
 
 test('switched off, the build fetches nothing and reads an empty component in place of the boxes', () => {
   // The step itself, on and off, is house-ad-files.test.ts's.
-  assert.match(read('../.vitepress/config.ts'), /plugins: houseAdFiles\(houseAdOn\(HOUSE_AD_CONFIG\), HOUSE_AD_FOLDER, takeHouseAd\)/)
+  assert.match(read('../.vitepress/config.ts'), /plugins: \[.*\.\.\.houseAdFiles\(houseAdOn\(HOUSE_AD_CONFIG\), HOUSE_AD_FOLDER, takeHouseAd\)/)
   assert.match(read('../.vitepress/config.ts'), /houseAdOn\(HOUSE_AD_CONFIG\)\s+\? \[\]\s+: \[\{\s+find: [^\n]*HouseAd\(Slot\)\?[^\n]*\s+replacement: [^\n]*house-ad-off\.ts/)
 })
 

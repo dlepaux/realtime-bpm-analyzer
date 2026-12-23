@@ -79,6 +79,7 @@ test('the site is built with the patch, and fails once VitePress changes the lin
   const moved = outlineMarkerPatch()
   assert.equal(moved.transform.call(context, ORIGINAL, MODULE.replace('outline.js', 'toc.js')), undefined)
   assert.throws(() => moved.generateBundle.call(context), /never met/)
-  moved.transform.call(context, ORIGINAL, MODULE)
+  assert.equal(moved.transform.call(context, ORIGINAL, MODULE)?.code, guardOutlineMarker(ORIGINAL))
   moved.generateBundle.call(context)
+  assert.throws(() => moved.generateBundle.call({ environment: { name: 'ssr' } }), /ssr build never met/)
 })

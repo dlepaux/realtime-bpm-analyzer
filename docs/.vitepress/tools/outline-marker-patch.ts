@@ -1,8 +1,8 @@
 // VitePress 1.6.4's page outline moves its marker from a scroll listener's timer and from an animation
 // frame, and cancels neither when it leaves the page. Going back from a guide to the home, whose layout
 // has no outline, the pending call finds Vue's template refs emptied and throws "Cannot read properties
-// of null (reading 'style')". These are the two guards VitePress added on its main branch
-// (vuejs/vitepress@357b072a, first in 2.0.0-alpha.21), and no 1.x release has them.
+// of null (reading 'style')". These are the two of VitePress's guards that 1.6.4 needs
+// (vuejs/vitepress@357b072a, first in 2.0.0-alpha.20), and no 1.x release has them.
 //
 // Remove this file, its test and its line in config.ts once VitePress is on a stable version with that
 // commit. An upgrade can't leave it behind unnoticed: each guard must find 1.6.4's unguarded line exactly

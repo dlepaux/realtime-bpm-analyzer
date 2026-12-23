@@ -17,6 +17,7 @@ import { houseAdFontPreload, houseAdOn } from './tools/house-ad'
 import { HOUSE_AD_BOXES, HOUSE_AD_CONFIG } from './tools/house-ad-config'
 import { fetchHouseAd, houseAdAddress, houseAdFiles, writeHouseAd } from './tools/house-ad-files'
 import { houseAdPickHead, houseAdVariant } from './tools/house-ad-pick'
+import { outlineMarkerPatch } from './tools/outline-marker-patch'
 
 const require = createRequire(import.meta.url)
 // The library's version, through its workspace link (packages/realtime-bpm-analyzer)
@@ -166,7 +167,7 @@ export default defineConfig({
   },
 
   vite: {
-    plugins: houseAdFiles(houseAdOn(HOUSE_AD_CONFIG), HOUSE_AD_FOLDER, takeHouseAd),
+    plugins: [outlineMarkerPatch(), ...houseAdFiles(houseAdOn(HOUSE_AD_CONFIG), HOUSE_AD_FOLDER, takeHouseAd)],
     define: {
       __GITHUB_STAR_COUNT__: JSON.stringify(GITHUB_STAR_COUNT),
       __HOUSE_AD_VARIANT__: JSON.stringify(houseAdOn(HOUSE_AD_CONFIG) ? HOUSE_AD_VARIANT : 'off'),

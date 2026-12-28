@@ -5,7 +5,7 @@
 // search showed the same snippet for 40-odd pages. Every other page sets its own.
 
 /** The site's description, VitePress's fallback for any page that has none of its own. */
-export const SITE_DESCRIPTION = 'Realtime BPM detection library for the browser — file, microphone, and stream audio. AudioWorklet-native, zero dependencies, TypeScript-first. Includes a free online BPM tool.'
+export const SITE_DESCRIPTION = 'Realtime BPM detection library for the browser — file, microphone, and stream audio. AudioWorklet-native, zero dependencies, TypeScript-first.'
 
 /** The copied root files, by their path in docs/, each with what it is about. */
 const COPIED_PAGES: Readonly<Record<string, string>> = {

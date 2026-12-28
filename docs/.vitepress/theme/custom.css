@@ -24,8 +24,8 @@
   }
 }
 
-/* VitePress shows the full menu from 768px, but our nav (4 entries + version
-   flyout + extras) needs ~920px, so tablets scrolled sideways. Keep the
+/* VitePress shows the full menu from 768px, but our nav (5 entries, two of them
+   menus, + extras) needs ~920px, so tablets scrolled sideways. Keep the
    hamburger and the nav screen up to the 960px sidebar breakpoint instead.
    Known VitePress quirk kept as is: its resize handler closes an open nav
    screen when a resize event fires at outerWidth >= 768 (e.g. rotation). */
@@ -44,7 +44,7 @@
   }
 }
 
-/* ── Developers menu: a generic icon for the CLI and the MCP server ─────── */
+/* ── Guides menu: a generic icon for the CLI and the MCP server ─────── */
 
 /* No third-party logo, since no terms allow the MCP one,
    so each gets a plain drawn icon next to its name, in the desktop flyout and the mobile
@@ -75,6 +75,18 @@
 .VPMenuLink a[href="/guide/mcp"]::before,
 .VPNavScreenMenuGroupLink[href="/guide/mcp"]::before {
   --rba-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5'/%3E%3C/svg%3E");
+}
+
+/* The front page's filled button. White on VitePress's own brand blue is 4.48:1 in light and
+   4.15:1 on dark hover; these clear AA. */
+:root {
+  --vp-button-brand-bg: #3a5ccc;
+  --vp-button-brand-hover-bg: var(--vp-c-brand-1);
+}
+
+.dark {
+  --vp-button-brand-bg: #3e63dd;
+  --vp-button-brand-hover-bg: #3a5ccc;
 }
 
 /* Enhance code blocks */

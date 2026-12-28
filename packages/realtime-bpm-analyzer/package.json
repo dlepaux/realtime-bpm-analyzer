@@ -67,7 +67,7 @@
   },
   "scripts": {
     "build": "bash bin/build/library.sh",
-    "prepack": "cp ../../readme.md ../../license.md .",
+    "prepack": "node ../../bin/npm-readme.mjs ../../readme.md readme.md && cp ../../license.md .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit --declaration false -p tsconfig.json",
@@ -82,7 +82,7 @@
     "test:coverage": "web-test-runner --coverage",
     "test:firefox": "web-test-runner --config web-test-runner.firefox.config.mjs"
   },
-  "homepage": "https://www.realtime-bpm-analyzer.com",
+  "homepage": "https://doc.realtime-bpm-analyzer.com",
   "repository": {
     "type": "git",
     "url": "https://github.com/dlepaux/realtime-bpm-analyzer"

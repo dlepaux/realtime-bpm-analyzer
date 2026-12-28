@@ -1,16 +1,15 @@
-// Run with `npm test`. The top navigation: musician-first, one Developers menu,
-// and every extension link gated on the store switch like the rest of the promotion.
+// Run with `npm test`. The top navigation: what each menu holds, and which pages light it up.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { DefaultTheme } from 'vitepress'
 import { siteNav } from '../.vitepress/tools/site-nav.ts'
+import { TOOLS_URL } from '../.vitepress/tools/site-url.ts'
 
-const LISTING = `https://chromewebstore.google.com/detail/live-bpm-detector/${'a'.repeat(32)}`
 const VERSION = '5.6.1'
 const CHANGELOG = 'https://github.com/dlepaux/realtime-bpm-analyzer/blob/main/packages/realtime-bpm-analyzer/changelog.md'
 
-type Entry = { text?: string; link?: string; items?: readonly Entry[]; activeMatch?: string }
+type Entry = { text?: string; link?: string; items?: readonly Entry[]; activeMatch?: string; target?: string }
 
 const entries = (nav: readonly DefaultTheme.NavItem[]) => nav as readonly Entry[]
 const menu = (nav: readonly DefaultTheme.NavItem[], text: string): Entry => {
@@ -24,104 +23,53 @@ const links = (items: readonly Entry[]): [string | undefined, string][] =>
     ...(item.link === undefined ? [] : [[item.text, item.link] as [string | undefined, string]]),
     ...links(item.items ?? []),
   ])
-const hrefs = (nav: readonly DefaultTheme.NavItem[]) => links(entries(nav)).map(([, link]) => link)
 
 // VitePress tests activeMatch against the page's path with a leading slash and no .md:
 // guide/getting-started.md is /guide/getting-started, api/index.md is /api/.
 const highlights = (activeMatch: string | undefined, path: string) =>
   activeMatch !== undefined && new RegExp(activeMatch).test(path)
 
-test('the top level is musician-first: tools, the extension, then Developers and About', () => {
-  assert.deepEqual(entries(siteNav(LISTING, VERSION)).map((item) => item.text), ['Free tools', 'Browser extension', 'Developers', 'About'])
+const nav = siteNav(VERSION)
+const flat = (item: Entry) => links(item.items ?? [])
+
+test('the top level: guides, examples and API reference first, then about, then the way to the tools', () => {
+  assert.deepEqual(entries(nav).map((item) => item.text), ['Guides', 'Examples', 'API reference', 'About', 'BPM tools'])
 })
 
-test('switch off: no extension entry anywhere in the nav', () => {
-  const nav = siteNav(null, VERSION)
-  assert.deepEqual(entries(nav).map((item) => item.text), ['Free tools', 'Developers', 'About'])
-  assert.deepEqual(hrefs(nav).filter((link) => link.startsWith('/extension/')), [])
-})
-
-test('switch on: the extension page and its privacy page are both linked', () => {
-  const nav = siteNav(LISTING, VERSION)
-  assert.deepEqual(entries(nav)[1], { text: 'Browser extension', link: '/extension/', activeMatch: '^/extension/$' })
-  assert.deepEqual(links(menu(nav, 'About').items ?? []).find(([, link]) => link === '/extension/privacy'), ['Extension privacy', '/extension/privacy'])
-})
-
-test('Free tools keeps its seven tools, in order', () => {
-  assert.deepEqual(links(menu(siteNav(LISTING, VERSION), 'Free tools').items ?? []), [
-    ['BPM Analyzer', '/'],
-    ['Tap Tempo', '/tap-tempo'],
-    ['BPM to ms Calculator', '/bpm-to-ms'],
-    ['Video BPM Finder', '/video-bpm'],
-    ['BPM to Frames Calculator', '/bpm-to-frames'],
-    ['Metronome', '/metronome'],
-    ['Strobe Light', '/strobe-light'],
-  ])
-})
-
-test('Developers holds the library, its CLI and MCP server, the v6 migration, and the changelog under the version', () => {
-  const developers = menu(siteNav(null, VERSION), 'Developers')
-  assert.deepEqual(links(developers.items ?? []), [
-    ['Library guide', '/guide/getting-started'],
-    ['Examples', '/examples/basic-usage'],
-    ['API reference', '/api/'],
+test('Guides holds the first page to read, the CLI, the MCP server, the v6 migration, and the changelog under the version', () => {
+  assert.deepEqual(flat(menu(nav, 'Guides')), [
+    ['Getting started', '/guide/getting-started'],
     ['CLI', '/guide/cli'],
     ['MCP server', '/guide/mcp'],
     ['Migrating to v6', '/guide/migration-v6'],
     ['Changelog', CHANGELOG],
   ])
-  const version = (developers.items ?? []).find((item) => item.items !== undefined)
-  assert.equal(version?.text, 'v5.6.1', 'the version heads the changelog section')
-  assert.equal(menu(siteNav(null, '6.0.0'), 'Developers').items?.find((item) => item.items)?.text, 'v6.0.0', 'the version is read, not written in')
-})
-
-const OUTSIDE_THE_LIBRARY = ['/', '/tap-tempo', '/extension/', '/extension/privacy', '/privacy', '/website-privacy', '/contributing', '/guides']
-
-test('Developers highlights on every library page and nowhere else', () => {
-  const { activeMatch } = menu(siteNav(LISTING, VERSION), 'Developers')
-  // The CLI and MCP guides are library pages too, so they light it up on purpose.
-  for (const path of ['/guide/getting-started', '/guide/how-it-works', '/guide/cli', '/guide/mcp', '/api/', '/api/functions/createRealtimeBpmAnalyzer', '/examples/basic-usage', '/examples/react']) {
-    assert.ok(highlights(activeMatch, path), `${path} should highlight Developers`)
-  }
-  for (const path of OUTSIDE_THE_LIBRARY) {
-    assert.ok(!highlights(activeMatch, path), `${path} should not highlight Developers`)
-  }
-})
-
-// A group with an activeMatch makes VitePress test each child's link as a regex too
-// (VPNavBarMenuGroup's isChildActive), so a child linking to '/' would light Developers everywhere.
-test('no Developers link, read as a regex, lights it up outside the library', () => {
-  for (const [, link] of links(menu(siteNav(LISTING, VERSION), 'Developers').items ?? [])) {
-    for (const path of OUTSIDE_THE_LIBRARY) {
-      assert.ok(!highlights(link, path), `${link} matches ${path}`)
-    }
-  }
+  assert.equal(menu(nav, 'Guides').items?.find((item) => item.items)?.text, `v${VERSION}`)
 })
 
 test('About holds the policies and the project pages', () => {
-  assert.deepEqual(links(menu(siteNav(LISTING, VERSION), 'About').items ?? []), [
-    ['Website privacy', '/website-privacy'],
-    ['Extension privacy', '/extension/privacy'],
+  assert.deepEqual(flat(menu(nav, 'About')), [
     ['Library privacy', '/privacy'],
+    ['Website privacy', `${TOOLS_URL}/website-privacy`],
     ['Security', '/security'],
     ['Contributing', '/contributing'],
     ['Code of conduct', '/code-of-conduct'],
   ])
-  assert.deepEqual(links(menu(siteNav(null, VERSION), 'About').items ?? []).map(([text]) => text), ['Website privacy', 'Library privacy', 'Security', 'Contributing', 'Code of conduct'])
 })
 
-test('everything the old version menu held is still in the nav', () => {
-  const nav = hrefs(siteNav(LISTING, VERSION))
-  for (const link of [CHANGELOG, '/contributing', '/code-of-conduct', '/security', '/privacy', '/website-privacy', '/extension/privacy']) {
-    assert.ok(nav.includes(link), `${link} is no longer in the nav`)
-  }
+test('each section lights up on its own pages only', () => {
+  const lit = (path: string) => entries(nav).filter((item) => highlights(item.activeMatch, path)).map((item) => item.text)
+  assert.deepEqual(lit('/guide/mcp'), ['Guides'])
+  assert.deepEqual(lit('/examples/react'), ['Examples'])
+  assert.deepEqual(lit('/api/functions/createRealtimeBpmAnalyzer'), ['API reference'])
+  for (const path of ['/', '/privacy', '/contributing', '/guides']) assert.deepEqual(lit(path), [], path)
+  // VitePress tests a group's own links as regexes too, so a child linking to '/' would light Guides everywhere.
+  for (const [, link] of flat(menu(nav, 'Guides'))) assert.ok(!highlights(link, '/'), link)
 })
 
-test('no page is linked twice', () => {
-  for (const storeUrl of [null, LISTING]) {
-    const nav = hrefs(siteNav(storeUrl, VERSION))
-    assert.deepEqual(nav, [...new Set(nav)])
-  }
+test('the pages of the tools\' website open in the same tab', () => {
+  const away = [...entries(nav), ...(menu(nav, 'About').items ?? [])].filter((item) => item.link?.startsWith(TOOLS_URL))
+  assert.deepEqual(away.map((item) => [item.text, item.target]), [['BPM tools', '_self'], ['Website privacy', '_self']])
 })
 
 // Decided on 2026-11-16: the CLI and the MCP server get a generic icon each, and the

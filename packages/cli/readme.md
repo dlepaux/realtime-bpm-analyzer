@@ -54,7 +54,7 @@ Audio that decodes to more than 2048 MB in its first channel (202 minutes at 44.
 refused, not truncated. A file that fits peaks at about 4.2 GB of memory.
 
 The JSON output, the decoders and their licences are described in the
-[CLI guide](https://www.realtime-bpm-analyzer.com/guide/cli).
+[CLI guide](https://doc.realtime-bpm-analyzer.com/guide/cli).
 
 ## Programmatic use
 
@@ -79,6 +79,8 @@ data from 90 to 180 BPM, so inside that range it means the same whichever engine
 range, since the calibration ran only on the default one. Also `null` for a `peaks` reading of a
 quiet or bass-light file, whose beats the engine found only relative to the file's own level: the
 calibration never saw one, and such a file may hold no beat at all.
+
+Need musical key too? [Tessarel](https://tessarel.io/?utm_source=npm&utm_medium=dev_channel&utm_campaign=tessarel_waitlist&utm_content=cli) is a key detection SDK from the same maker, licensed for closed-source commercial products.
 
 ## Licence
 

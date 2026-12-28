@@ -71,7 +71,7 @@ analyzer.on('kick', ({ contextTime, strength }) => {
 });
 ```
 
-A kick is reported as it is heard, never ahead of it, so nothing in these examples lands on a beat to come. How to line a visual up with what the listener hears is in the guide, under [Kick events](https://www.realtime-bpm-analyzer.com/guide/realtime-bpm-detection#kick-events).
+A kick is reported as it is heard, never ahead of it, so nothing in these examples lands on a beat to come. How to line a visual up with what the listener hears is in the guide, under [Kick events](https://doc.realtime-bpm-analyzer.com/guide/realtime-bpm-detection#kick-events).
 
 ## Running an example
 
@@ -102,5 +102,5 @@ Example `NN` opens on port `30NN`: [http://localhost:3001](http://localhost:3001
 
 ## Need help?
 
-- The [documentation](https://www.realtime-bpm-analyzer.com/guide/getting-started)
-- The [API reference](https://www.realtime-bpm-analyzer.com/api/)
+- The [documentation](https://doc.realtime-bpm-analyzer.com/guide/getting-started)
+- The [API reference](https://doc.realtime-bpm-analyzer.com/api/)

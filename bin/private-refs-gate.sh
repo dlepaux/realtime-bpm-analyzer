@@ -4,9 +4,7 @@
 #
 # Left out, as records rather than prose:
 # - the changelogs, which release-please writes from commit subjects;
-# - the benchmark's results and its held-out log, dated records of runs that already happened;
-# - docs/scripts/fixtures/overlay-view-snapshot.txt, a verbatim copy of the extension's source that a test compares
-#   line by line with the original.
+# - the benchmark's results and its held-out log, dated records of runs that already happened.
 # The pattern is case-sensitive on purpose: the results' lowercase file names, such as rba-51-*.md, are record
 # names, and the readme links to them.
 # bin/private-refs-allowlist.txt lists the single lines that must stay as they are, each as `path:text`, such as a
@@ -24,7 +22,6 @@ found=$(git grep -E 'RBA-[0-9]+' -- . \
   ':(exclude,glob)**/changelog.md' \
   ':(exclude)packages/realtime-bpm-analyzer/benchmark/results' \
   ':(exclude)packages/realtime-bpm-analyzer/benchmark/heldout-log.md' \
-  ':(exclude)docs/scripts/fixtures/overlay-view-snapshot.txt' \
   ":(exclude)$allowlist") || status=$?
 
 # git grep exits 0 on a match, 1 on none, and above 1 on an error, which must not pass for clean

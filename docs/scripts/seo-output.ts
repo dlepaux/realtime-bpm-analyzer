@@ -1,20 +1,16 @@
-// What the built site must show search engines (indexing, one h1 a page, and the structured
-// data), as pure checks over the build's files. verify-seo.ts runs them on the real
+// What the built site must show search engines (indexing, one h1 a page, the structured data
+// and links that land), as pure checks over the build's files. verify-seo.ts runs them on the real
 // build in CI; seo-output.test.ts proves they catch what they claim to catch. The
 // source tests can't see these: they come out of VitePress and config.ts together.
-import type { BuiltSite } from './extension-switch.ts'
+import { filesOf, type BuiltSite } from './built-site.ts'
 import { UNPUBLISHED_GUIDES } from '../.vitepress/tools/site-schema.ts'
 import { SITE_DESCRIPTION } from '../.vitepress/tools/page-description.ts'
-import { legacyRedirects } from './legacy-redirects.ts'
-import { targetFiles } from './redirects.ts'
-
-export const HOME_H1 = 'BPM Finder: Find the BPM of Any Song'
-const SITE = 'https://www.realtime-bpm-analyzer.com'
+import { SITE_URL as SITE } from '../.vitepress/tools/site-url.ts'
 
 /**
  * Built HTML that is indexable yet left out of the sitemap on purpose, each with why.
  * Every other indexable page must be in the sitemap, so a page meant to rank can't drop
- * out of it unnoticed. Redirect stubs (legacy-redirects.ts) are left out by rule.
+ * out of it unnoticed.
  */
 export const NOT_IN_SITEMAP: readonly { readonly page: RegExp, readonly reason: string }[] = [
   { page: /^404\.html$/, reason: 'the page GitHub Pages answers a missing URL with' },
@@ -35,21 +31,16 @@ const NOINDEX = /<meta\b(?=[^>]*\bname="robots")(?=[^>]*\bcontent="[^"]*\bnoinde
 const DATE = (field: string) => new RegExp(`"${field}":"(\\d{4}-[^"]+)"`)
 
 const isNoindex = (html: string) => NOINDEX.test(html)
-const isRedirectStub = (path: string) => path in legacyRedirects
 const isUnpublished = (path: string) => UNPUBLISHED_GUIDES.some((page) => path === `${page}.html`)
 
 // The words between the tags of a fragment of our own build, for comparing, never for
 // rendering. VitePress's markers (<!--[-->) are tags to this split too.
 const text = (html: string) => html.split(/<[^>]*>/).join('').trim()
 
-function homeProblems(site: BuiltSite): string[] {
-  const home = site.read('index.html')
-  const h1s = [...home.matchAll(H1)].map((match) => text(match[1] ?? ''))
-  const problems: string[] = []
-  if (h1s.length !== 1) problems.push(`home: ${h1s.length} h1 elements, expected 1`)
-  else if (h1s[0] !== HOME_H1) problems.push(`home: the h1 reads "${h1s[0]}"`)
-  if (!home.includes('Maintained by') || !FILLED_TIME.test(home)) problems.push('home: no byline with a date')
-  return problems
+function frontPageProblems(site: BuiltSite): string[] {
+  const h1s = [...site.read('index.html').matchAll(H1)]
+  if (h1s.length !== 1) return [`front page: ${h1s.length} h1 elements, expected 1`]
+  return text(h1s[0]?.[1] ?? '') === '' ? ['front page: an empty h1'] : []
 }
 
 function unpublishedProblems(site: BuiltSite): string[] {
@@ -59,15 +50,13 @@ function unpublishedProblems(site: BuiltSite): string[] {
     if (!isNoindex(site.read(`${page}.html`))) problems.push(`${page}: not noindex`)
     if (sitemap.includes(`${SITE}/${page}<`)) problems.push(`${page}: in the sitemap`)
   }
-  // Links are allowed: the Developers menu links both guides from every page.
+  // Links are allowed: the Guides menu links the CLI and MCP guides from every page.
   return problems
 }
 
 function guideProblems(site: BuiltSite): string[] {
   const guides = site.paths.filter((path) => /^guide\/[^/]+\.html$/.test(path))
     .filter((path) => !isUnpublished(path))
-    // Legacy URLs such as guide/quick-start.html are redirect stubs (build-redirects.ts).
-    .filter((path) => !isRedirectStub(path))
   if (guides.length < 5) return [`only ${guides.length} guides built`]
   return guides.flatMap((path) => {
     const html = site.read(path)
@@ -92,7 +81,7 @@ function guideProblems(site: BuiltSite): string[] {
 
 // The page a sitemap URL names, as GitHub Pages would serve it, or undefined if none is built.
 function pageOf(site: BuiltSite, url: string): string | undefined {
-  return targetFiles(url.slice(SITE.length)).find((file) => site.paths.includes(file))
+  return filesOf(url.slice(SITE.length)).find((file) => site.paths.includes(file))
 }
 
 // A built page's URL in the sitemap's form, the cleanUrls one: guide/node.html is
@@ -123,7 +112,7 @@ function sitemapProblems(site: BuiltSite): string[] {
   })
   const inSitemap = new Set(urls)
   const missing = site.paths
-    .filter((path) => path.endsWith('.html') && !isRedirectStub(path))
+    .filter((path) => path.endsWith('.html'))
     .filter((path) => !NOT_IN_SITEMAP.some(({ page }) => page.test(path)))
     .filter((path) => !inSitemap.has(urlOf(path)) && !isNoindex(site.read(path)))
     .map((path) => `${path}: indexable but not in the sitemap`)
@@ -152,14 +141,47 @@ function descriptionProblems(site: BuiltSite): string[] {
   })
 }
 
+const HREF = /<a\b[^>]*?\bhref="([^"]*#[^"]+)"/g
+const ID = /\sid="([^"]*)"/g
+
+// A hash that isn't valid percent-encoding stays as it is, so it is reported and doesn't throw.
+function decoded(hash: string): string {
+  try {
+    return decodeURIComponent(hash)
+  } catch {
+    return hash
+  }
+}
+
+// Every link to a place on a page of ours finds it there. VitePress fails its build on a link to
+// a missing page, and says nothing of a missing anchor.
+function anchorProblems(site: BuiltSite): string[] {
+  const idsOf = new Map<string, Set<string>>()
+  const idsOn = (page: string) => {
+    const ids = idsOf.get(page) ?? new Set([...site.read(page).matchAll(ID)].map((match) => match[1] ?? ''))
+    idsOf.set(page, ids)
+    return ids
+  }
+  return site.paths.filter((path) => path.endsWith('.html')).flatMap((path) => {
+    const urls = [...site.read(path).matchAll(HREF)].map((match) => new URL(match[1] ?? '', urlOf(path)))
+      .filter((url) => url.origin === SITE)
+    const missing = urls.filter((url) => {
+      const page = pageOf(site, `${SITE}${url.pathname}`)
+      return page === undefined || !idsOn(page).has(decoded(url.hash.slice(1)))
+    })
+    return [...new Set(missing.map((url) => `${path}: no anchor at ${url.pathname}${url.hash}`))]
+  })
+}
+
 export function seoProblems(site: BuiltSite): string[] {
   const emptyGraph = site.paths.filter((path) => path.endsWith('.html') && site.read(path).includes('"@graph":[]'))
   return [
-    ...homeProblems(site),
+    ...frontPageProblems(site),
     ...unpublishedProblems(site),
     ...guideProblems(site),
     ...sitemapProblems(site),
     ...descriptionProblems(site),
+    ...anchorProblems(site),
     ...emptyGraph.map((path) => `${path}: an empty @graph`),
   ]
 }

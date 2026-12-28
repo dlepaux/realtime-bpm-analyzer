@@ -2,8 +2,7 @@
 // script, no cookie and no consent banner, so the library's privacy promise is untouched. Each box
 // has a fixed size that the prerendered HTML already reserves, so it never moves the page (CLS 0).
 //
-// Two kinds of page carry boxes. The docs' own pages show a fixed size, by the window's width. The home
-// and the tool pages hold the wide box in two places and show one of them (house-ad-pick.ts).
+// The guides, the API reference and the examples carry it, in one of two fixed sizes by the window's width.
 //
 // It renders only when house-ad-config.ts turns it on with an https destination and a campaign.
 // Until then no page carries a box, a link or a line of it.
@@ -17,49 +16,18 @@
 // Pure and import-light so node --test runs it.
 
 /**
- * The groups of pages a box can sit on: the home and the tool pages, one group each, then the docs'
- * five. The musician app has the first seven too, and its own copy of this module sends the same
- * names, so the two hosts' reports add up.
+ * The groups of pages a box can sit on. The BPM tools' website has groups of its own, sent under the
+ * same event names, so the two hosts' reports add up.
  */
-export const HOUSE_AD_PAGE_GROUPS = [
-  'home',
-  'tool-tap-tempo',
-  'tool-metronome',
-  'tool-bpm-to-ms',
-  'tool-bpm-to-frames',
-  'tool-strobe-light',
-  'tool-video-bpm',
-  'guide',
-  'api',
-  'examples',
-  'cli',
-  'mcp',
-] as const
+export const HOUSE_AD_PAGE_GROUPS = ['guide', 'api', 'examples', 'cli', 'mcp'] as const
 export type HouseAdPageGroup = (typeof HOUSE_AD_PAGE_GROUPS)[number]
 
-/**
- * Where a box sits. The docs: the top of the aside (from 1280px, where the theme shows the aside)
- * and inline in the page's flow. The home and the tool pages: between two sections, or right under
- * the tool.
- */
-export const HOUSE_AD_PLACEMENTS = ['ad_aside', 'ad_inline', 'ad_section', 'ad_tool'] as const
+/** Where a box sits: the top of the aside (from 1280px, where the theme shows it), or inline in the page's flow. */
+export const HOUSE_AD_PLACEMENTS = ['ad_aside', 'ad_inline'] as const
 export type HouseAdPlacement = (typeof HOUSE_AD_PLACEMENTS)[number]
 
-/** The two places on the home and each tool page, in the page's order. A page load shows one. */
-export const MUSICIAN_PLACEMENTS = ['ad_tool', 'ad_section'] as const satisfies readonly HouseAdPlacement[]
-export type MusicianPlacement = (typeof MUSICIAN_PLACEMENTS)[number]
-
-/** The events a box sends. The website privacy page lists them only while the box is on. */
-export const HOUSE_AD_EVENTS = ['house_ad_view', 'house_ad_click'] as const
-
-/** Whether an event is the house ad's own. */
-export const isHouseAdEvent = (name: string): boolean => (HOUSE_AD_EVENTS as readonly string[]).includes(name)
-
-/**
- * The box formats, each its own drawing: the docs' two sizes, width by height in CSS pixels, and
- * the home's and the tool pages' wide box, which fills its column.
- */
-export const HOUSE_AD_CREATIVES = ['200x200', '300x250', 'wide'] as const
+/** The box formats, each its own drawing: width by height in CSS pixels. */
+export const HOUSE_AD_CREATIVES = ['200x200', '300x250'] as const
 export type HouseAdCreative = (typeof HOUSE_AD_CREATIVES)[number]
 
 /** The tags every box's link carries. The campaign names the destination, so the config holds it. */
@@ -110,8 +78,7 @@ export function houseAdHref(destination: string, campaign: string, content: stri
 
 /**
  * Whether the site's pages show boxes: the switch on, and a destination and campaign that make a
- * valid link. The one test the build, the boxes and the privacy page's event list all read, so the
- * page never lists events that a broken config would leave unsent.
+ * valid link. The one test the build and the boxes both read.
  */
 export function houseAdOn({ enabled, destination, campaign }: HouseAdConfig): boolean {
   return enabled && !!destination && !!campaign && houseAdHref(destination, campaign, 'check') !== null
@@ -146,11 +113,8 @@ export function houseAdMarkup(box: string, href: string): string {
   return box.replace(/ href="[^"]*"/, () => ` href="${href.replaceAll('&', '&amp;')}" rel="sponsored"`)
 }
 
-/**
- * The docs' page group of a path, or null for every other page: the guides, the CLI and MCP
- * guides, the API reference and the examples. The home and the tool pages are musicianPageGroupOf's.
- */
-export function docsPageGroupOf(pathname: string): HouseAdPageGroup | null {
+/** The page group of a path, or null for a page that carries no box: the front page, the copied root files. */
+export function pageGroupOf(pathname: string): HouseAdPageGroup | null {
   const path = pathname.replace(/\.html$/, '').replace(/\/index$/, '/').toLowerCase()
   if (path === '/guide/cli') return 'cli'
   if (path === '/guide/mcp') return 'mcp'
@@ -161,23 +125,12 @@ export function docsPageGroupOf(pathname: string): HouseAdPageGroup | null {
 }
 
 /**
- * The page group of the home or a tool page, or null for every other page. A tool path with a trailing
- * slash is not the page: the site answers it with a 404.
- */
-export function musicianPageGroupOf(pathname: string): HouseAdPageGroup | null {
-  const path = pathname.replace(/\.html$/, '').replace(/(^|\/)index$/, '')
-  if (path === '' || path === '/') return 'home'
-  const group = `tool-${path.slice(1)}`
-  return has(HOUSE_AD_PAGE_GROUPS, group) ? group : null
-}
-
-/**
  * The preload of the boxes' font for a page that carries one, from the build's asset list, else
  * nothing. The boxes' font is `font-display: optional`, so that it never moves or repaints a box.
  * Found only through the stylesheet it always came too late, and every first visit read the box in Arial.
  */
 export function houseAdFontPreload(config: HouseAdConfig, pathname: string, assets: readonly string[]): ['link', Record<string, string>][] {
-  if (!houseAdOn(config) || (docsPageGroupOf(pathname) ?? musicianPageGroupOf(pathname)) === null) return []
+  if (!houseAdOn(config) || pageGroupOf(pathname) === null) return []
   return assets
     .filter((asset) => /\/archivo-ad[^/]*\.woff2$/.test(asset))
     .map((href) => ['link', { rel: 'preload', href, as: 'font', type: 'font/woff2', crossorigin: '' }])

@@ -37,7 +37,6 @@ export default [
         // Declared as TS ambients in `vite-env.d.ts`; ESLint needs the global hint
         // separately because it doesn't read the .d.ts.
         __GITHUB_STAR_COUNT__: 'readonly',
-        __HOUSE_AD_VARIANT__: 'readonly',
       },
       parser: vueParser,
       parserOptions: {

@@ -11,11 +11,11 @@ function sentFor(paths: readonly string[]): string[] {
 }
 
 test('a new path is one page view; the same path again, as after a query or hash change, is none', () => {
-  assert.deepEqual(sentFor(['/', '/tap-tempo', '/tap-tempo', '/']), ['/tap-tempo', '/'])
+  assert.deepEqual(sentFor(['/', '/guide/node', '/guide/node', '/']), ['/guide/node', '/'])
 })
 
 test('the landing route is never a page view, whatever address the visit started on', () => {
   // gtag's config sent the landing page view; the router then reports the clean path once.
-  assert.deepEqual(sentFor(['/tap-tempo']), [])
-  assert.deepEqual(sentFor(['/tap-tempo', '/tap-tempo']), [])
+  assert.deepEqual(sentFor(['/guide/node']), [])
+  assert.deepEqual(sentFor(['/guide/node', '/guide/node']), [])
 })

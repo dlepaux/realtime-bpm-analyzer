@@ -92,7 +92,7 @@ The microphone analysis:
 - **Runs entirely in the browser**: the library sends no audio anywhere
 - Requires explicit user permission via browser prompt
 
-That covers the analysis. The page around this demo is part of the website, which measures its own pages as [Website Privacy](/website-privacy) describes.
+That covers the analysis. The page around this demo is part of the website, which measures its own pages as [Website Privacy](https://www.realtime-bpm-analyzer.com/website-privacy) describes.
 
 ## Next Steps
 

@@ -27,7 +27,7 @@
 
   <name>realtime-bpm-analyzer (JVM)</name>
   <description>Offline BPM detection of PCM samples in pure Java, with the same readings as the realtime-bpm-analyzer JS library, proven by its shared conformance vectors.</description>
-  <url>https://www.realtime-bpm-analyzer.com/</url>
+  <url>https://doc.realtime-bpm-analyzer.com/</url>
 
   <licenses>
     <license>

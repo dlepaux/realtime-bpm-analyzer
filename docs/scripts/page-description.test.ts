@@ -25,7 +25,7 @@ test('fallbackDescription: API pages are described by their own title', () => {
 })
 
 test('fallbackDescription: every other page keeps the frontmatter route', () => {
-  for (const page of ['index.md', 'guide/node.md', 'tap-tempo.md', 'website-privacy.md']) {
+  for (const page of ['index.md', 'guide/node.md', 'examples/react.md']) {
     assert.equal(fallbackDescription(page, 'Title'), undefined)
   }
 })
@@ -33,5 +33,6 @@ test('fallbackDescription: every other page keeps the frontmatter route', () => 
 // verify:seo flags a page carrying SITE_DESCRIPTION, so it must be what VitePress falls back to.
 test('SITE_DESCRIPTION is the description config.ts gives the site', () => {
   const config = readFileSync(new URL('../.vitepress/config.ts', import.meta.url), 'utf8')
-  assert.ok(config.includes(`\n  description: "${SITE_DESCRIPTION}",`))
+  assert.match(config, /\n {2}description: SITE_DESCRIPTION,/)
+  assert.ok(SITE_DESCRIPTION.length > 0)
 })

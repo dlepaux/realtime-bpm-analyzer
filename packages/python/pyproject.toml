@@ -29,8 +29,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://www.realtime-bpm-analyzer.com"
-Documentation = "https://www.realtime-bpm-analyzer.com/guide/python"
+Homepage = "https://doc.realtime-bpm-analyzer.com"
+Documentation = "https://doc.realtime-bpm-analyzer.com/guide/python"
 Repository = "https://github.com/dlepaux/realtime-bpm-analyzer"
 Issues = "https://github.com/dlepaux/realtime-bpm-analyzer/issues"
 Changelog = "https://github.com/dlepaux/realtime-bpm-analyzer/blob/main/packages/python/changelog.md"

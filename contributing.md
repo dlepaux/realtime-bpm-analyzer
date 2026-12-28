@@ -44,7 +44,7 @@ The CLI and the MCP server are published, so they depend on the library (and the
 
 The CLI reads the library's types from its built `dist/`, and the MCP server reads the CLI's the same way, so run `npm run build` before `npm run lint` or the CLI's and MCP server's tests in a fresh clone.
 
-The readme, the licence and this file live once, at the root. The library's `prepack` script copies `readme.md` and `license.md` into the package for npm; `.gitignore` keeps those copies out of git, so never commit copies inside `packages/`.
+The readme, the licence and this file live once, at the root. The library's `prepack` script copies `readme.md` and `license.md` into the package for npm, the readme's Tessarel link tagged as npm's (`bin/npm-readme.mjs`); `.gitignore` keeps those copies out of git, so never commit copies inside `packages/`.
 
 ## Testing
 
@@ -106,8 +106,7 @@ Every pull request runs the Main Pipeline (`.github/workflows/main.yml`) and Cod
 - **Build & Test:** a dependency audit, the build, the lint, the library's typecheck, its tests in Chromium, the Node entry, the CLI and MCP server tests, and the site's typecheck.
 - **Test (Firefox)**, and **CLI and MCP on Node 22**, the oldest Node the CLI supports.
 - **Conformance:** the vectors in Node, Deno, Bun and Hermes, and each port against them (JVM on Java 8 and 21, Python, .NET and Swift).
-- **Build Documentation:** the site's typecheck, lint and tests, then the whole site, its SEO output, its analytics contract and the root markdown links.
-- **Marker files:** the beat-marker exports, validated by OpenTimelineIO and against the FCPXML DTD.
+- **Build Documentation:** the site's typecheck, lint and tests, then the whole site, its SEO output, its analytics contract, the addresses the website sends to it and the root markdown links.
 
 A weekly job checks the site's outside links and reports dead ones as an issue.
 

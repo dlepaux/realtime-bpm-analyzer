@@ -3,19 +3,13 @@
 import { track } from '../composables/useAnalytics'
 
 export function typeChecks(): void {
-  track('bpm_file_restart')
-  // @ts-expect-error an event that declares no param takes no argument
-  track('bpm_file_restart', { bpm: 1 })
-  // @ts-expect-error not even an empty object, which `{}` typing would let through
-  track('bpm_file_restart', 'oops')
-
-  track('extension_link_clicked', { placement: 'home_door', target: 'page' })
+  track('github_star_clicked', { variant: 'block', placement: 'getting_started_end' })
   // @ts-expect-error a required param is missing
-  track('extension_link_clicked', { placement: 'home_door' })
+  track('github_star_clicked', { variant: 'block' })
   // @ts-expect-error a value outside the enum
-  track('extension_link_clicked', { placement: 'home_door', target: 'elsewhere' })
+  track('github_star_clicked', { variant: 'round', placement: 'getting_started_end' })
   // @ts-expect-error a param the event doesn't declare
-  track('extension_link_clicked', { placement: 'home_door', target: 'page', bpm: 120 })
+  track('github_star_clicked', { variant: 'block', placement: 'getting_started_end', creative: '200x200' })
   // @ts-expect-error a name outside the catalogue
-  track('bpm_something_new')
+  track('bpm_something_new', {})
 }

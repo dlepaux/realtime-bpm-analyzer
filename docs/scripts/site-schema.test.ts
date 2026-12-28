@@ -1,55 +1,27 @@
-// Run with `npm test`. Which page carries which schema, and the rules on what the home
-// page's FAQ may say.
+// Run with `npm test`. Which page carries which schema, and what the guides may claim.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { HOME_FAQ, SCHEMA_WEB_APPLICATION, isGuidePage, isNoindexPage, isUnpublishedGuide, readableDate, siteGraph, techArticle, UNPUBLISHED_GUIDES } from '../.vitepress/tools/site-schema.ts'
+import { isGuidePage, isNoindexPage, isUnpublishedGuide, readableDate, siteGraph, techArticle, UNPUBLISHED_GUIDES } from '../.vitepress/tools/site-schema.ts'
 
 const types = (path: string) => siteGraph(path).map((node) => (node as { '@type': string })['@type'])
 
-// Markdown down to the words a reader sees, on one line.
-function plainText(markdown: string): string {
-  return markdown
-    .replace(/\*\*|`/g, '')
-    .replace(/_([^_]+)_/g, '$1')
-    .replace(/\s+/g, ' ')
-}
-
-const home = plainText(readFileSync(new URL('../index.md', import.meta.url), 'utf8'))
-
-test('siteGraph: the home page names the site, the library, the tool and its FAQ', () => {
-  assert.deepEqual(types('index.md'), ['WebSite', 'SoftwareSourceCode', 'WebApplication', 'FAQPage'])
+test('siteGraph: the front page names the site and the library', () => {
+  assert.deepEqual(types('index.md'), ['WebSite', 'SoftwareSourceCode'])
 })
 
 test('siteGraph: the library only describes the pages about it', () => {
   for (const path of ['guide/getting-started.md', 'examples/react.md', 'api/index.md']) {
     assert.deepEqual(types(path), ['SoftwareSourceCode'], path)
   }
-  for (const path of ['tap-tempo.md', 'metronome.md', 'bpm-to-ms.md', 'contributing.md', 'website-privacy.md', 'extension/privacy.md']) {
+  for (const path of ['contributing.md', 'privacy.md', 'readme.md']) {
     assert.deepEqual(types(path), [], path)
   }
 })
 
-test('home FAQ: every question and answer in the markup is on the page, word for word', () => {
-  for (const { q, a } of HOME_FAQ) {
-    assert.ok(home.includes(q), `not on the page: ${q}`)
-    assert.ok(home.includes(a), `not on the page: ${a}`)
-  }
-})
-
-test('no accuracy figure on the tool pages or in the markup', () => {
-  // "within 1-2 BPM" had no measurement behind it. A figure comes back only with one.
-  const figure = /within\s+\**\d[^.]*BPM/i
-  const pages = ['index.md', 'tap-tempo.md', 'metronome.md', 'bpm-to-ms.md', 'bpm-to-frames.md', 'video-bpm.md']
-    .map((name) => [name, readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')] as const)
-  for (const [name, source] of pages) assert.ok(!figure.test(source), name)
-  assert.ok(!figure.test(JSON.stringify([HOME_FAQ, SCHEMA_WEB_APPLICATION])))
-  assert.ok(figure.test('accurate within **1–2 BPM**'), 'the check itself must catch the old claim')
-})
-
 test('isNoindexPage: the docs readme leaves the sitemap', () => {
   for (const url of ['readme', '/readme.html']) assert.ok(isNoindexPage(url), url)
-  for (const url of ['', 'guide/readme-tips', 'guide/node', 'guide/client', 'guide/cli', '/guide/mcp.html', 'guide/java', '/guide/python.html', 'guide/csharp', '/guide/swift.html', 'tap-tempo', 'extension/privacy']) {
+  for (const url of ['', 'guide/readme-tips', 'guide/node', 'guide/client', 'guide/cli', '/guide/mcp.html', 'guide/java', '/guide/python.html', 'guide/csharp', '/guide/swift.html', 'privacy']) {
     assert.ok(!isNoindexPage(url), url)
   }
 })
@@ -61,13 +33,13 @@ test('isUnpublishedGuide and isGuidePage: the CLI, MCP, Java, Python, C# and Swi
   for (const path of ['guide/node.md', 'guide/beat-detection-web-audio.md', 'guide/cli.md', 'guide/mcp.md', 'guide/java.md', 'guide/python.md', 'guide/csharp.md', 'guide/swift.md']) {
     assert.ok(isGuidePage(path), path)
   }
-  for (const path of ['index.md', 'bpm-to-frames.md', 'examples/react.md']) {
+  for (const path of ['index.md', 'examples/react.md']) {
     assert.ok(!isGuidePage(path), path)
   }
 })
 
 test('techArticle: names the author and publisher, and dates only what git knows', () => {
-  const facts = { headline: 'BPM Detection in Node.js', description: 'd', url: 'https://www.realtime-bpm-analyzer.com/guide/node' }
+  const facts = { headline: 'BPM Detection in Node.js', description: 'd', url: 'https://example.invalid/guide/node' }
   const dated = techArticle({ ...facts, modified: Date.UTC(2026, 10, 3), published: Date.UTC(2025, 0, 2) })
   assert.equal(dated['@type'], 'TechArticle')
   assert.equal(dated.author.name, 'David Lepaux')
@@ -87,12 +59,6 @@ test('readableDate: the same words on the server and in any browser time zone', 
   assert.equal(readableDate(Number.NaN), undefined)
 })
 
-test('WebApplication: names its author and publisher, and the video file source', () => {
-  assert.equal(SCHEMA_WEB_APPLICATION.author.name, 'David Lepaux')
-  assert.equal(SCHEMA_WEB_APPLICATION.publisher.name, 'David Lepaux')
-  assert.ok(SCHEMA_WEB_APPLICATION.featureList.some((feature) => feature.includes('the sound track of a video file')))
-})
-
 test('no unmeasured tolerance or accuracy praise in the guides', () => {
   // "within 4% of the true tempo" defines what a right reading is for confidence, so it stays.
   // A ± tolerance or a grade of the accuracy would be a claim, and nothing has measured one.
@@ -103,12 +69,8 @@ test('no unmeasured tolerance or accuracy praise in the guides', () => {
   for (const name of guides) assert.ok(!claim.test(readFileSync(new URL(name, dir), 'utf8')), name)
 })
 
-test('no long dash on home, the video pages or in the home markup', () => {
+test('no long dash on the front page', () => {
   // Plain copy rule: a long dash reads as generated text, in the snippet too.
-  const dash = /[\u2013\u2014]/
-  for (const name of ['index.md', 'video-bpm.md', 'bpm-to-frames.md']) {
-    const source = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')
-    for (const [index, line] of source.split('\n').entries()) assert.ok(!dash.test(line), `${name}:${index + 1}`)
-  }
-  assert.ok(!dash.test(JSON.stringify([HOME_FAQ, SCHEMA_WEB_APPLICATION])))
+  const source = readFileSync(new URL('../index.md', import.meta.url), 'utf8')
+  for (const [index, line] of source.split('\n').entries()) assert.doesNotMatch(line, /[\u2013\u2014]/, `index.md:${index + 1}`)
 })

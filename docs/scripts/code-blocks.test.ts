@@ -1,5 +1,5 @@
 // Run with `npm test`. Type-checks every TypeScript, TSX and JavaScript block, and the
-// `<script lang="ts">` of every Vue block, of the guides, the examples and the home page against the library's built types, so a page
+// `<script lang="ts">` of every Vue block, of the guides, the examples and the front page against the library's built types, so a page
 // cannot show an API the library no longer has. CI downloads the library's dist before
 // the docs tests; locally, build the library first.
 //

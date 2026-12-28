@@ -8,7 +8,7 @@
 [![Main Pipeline](https://github.com/dlepaux/realtime-bpm-analyzer/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/dlepaux/realtime-bpm-analyzer/actions/workflows/main.yml)
 
 <div align="center">
-  <img src="https://www.realtime-bpm-analyzer.com/realtime-bpm-analyzer-share.png" alt="Realtime BPM Analyzer" width="600">
+  <img src="https://doc.realtime-bpm-analyzer.com/realtime-bpm-analyzer-share.png" alt="Realtime BPM Analyzer" width="600">
 </div>
 
 <p align="center">
@@ -16,9 +16,10 @@
 </p>
 
 <p align="center">
-  <a href="https://www.realtime-bpm-analyzer.com">📚 Documentation</a> •
-  <a href="https://www.realtime-bpm-analyzer.com/examples">🎯 Examples</a> •
-  <a href="https://www.realtime-bpm-analyzer.com/guide/getting-started">🚀 Getting Started</a>
+  <a href="https://doc.realtime-bpm-analyzer.com">📚 Documentation</a> •
+  <a href="https://doc.realtime-bpm-analyzer.com/examples/basic-usage">🎯 Examples</a> •
+  <a href="https://doc.realtime-bpm-analyzer.com/guide/getting-started">🚀 Getting Started</a> •
+  <a href="https://www.realtime-bpm-analyzer.com">🎧 Free BPM tools</a>
 </p>
 
 ---
@@ -29,12 +30,12 @@
 
 | Platform | Package | Install | Guide |
 |----------|---------|---------|-------|
-| Browser, live or from a file | [`realtime-bpm-analyzer`](https://www.npmjs.com/package/realtime-bpm-analyzer) | `npm install realtime-bpm-analyzer` | [Getting started](https://www.realtime-bpm-analyzer.com/guide/getting-started) |
-| Node.js, Deno and Bun | [`realtime-bpm-analyzer/node`](https://www.npmjs.com/package/realtime-bpm-analyzer) | `npm install realtime-bpm-analyzer` | [Node.js](https://www.realtime-bpm-analyzer.com/guide/node) |
-| Python 3.11+ | [`realtime-bpm-analyzer`](https://pypi.org/project/realtime-bpm-analyzer/) | `pip install realtime-bpm-analyzer` | [Python](https://www.realtime-bpm-analyzer.com/guide/python) |
-| Java 8+, Kotlin and Android | [`io.github.dlepaux:realtime-bpm-analyzer`](https://central.sonatype.com/artifact/io.github.dlepaux/realtime-bpm-analyzer) | `implementation("io.github.dlepaux:realtime-bpm-analyzer:6.3.0")` | [Java and Kotlin](https://www.realtime-bpm-analyzer.com/guide/java) |
-| C# on .NET Standard 2.0: Unity, Godot and .NET | [`RealtimeBpmAnalyzer`](https://www.nuget.org/packages/RealtimeBpmAnalyzer) | `dotnet add package RealtimeBpmAnalyzer` | [C#, Unity and Godot](https://www.realtime-bpm-analyzer.com/guide/csharp) |
-| Swift 5.9+: iOS, macOS and Linux | [`realtime-bpm-analyzer-swift`](https://github.com/dlepaux/realtime-bpm-analyzer-swift) | Swift Package Manager, from `https://github.com/dlepaux/realtime-bpm-analyzer-swift` | [Swift](https://www.realtime-bpm-analyzer.com/guide/swift) |
+| Browser, live or from a file | [`realtime-bpm-analyzer`](https://www.npmjs.com/package/realtime-bpm-analyzer) | `npm install realtime-bpm-analyzer` | [Getting started](https://doc.realtime-bpm-analyzer.com/guide/getting-started) |
+| Node.js, Deno and Bun | [`realtime-bpm-analyzer/node`](https://www.npmjs.com/package/realtime-bpm-analyzer) | `npm install realtime-bpm-analyzer` | [Node.js](https://doc.realtime-bpm-analyzer.com/guide/node) |
+| Python 3.11+ | [`realtime-bpm-analyzer`](https://pypi.org/project/realtime-bpm-analyzer/) | `pip install realtime-bpm-analyzer` | [Python](https://doc.realtime-bpm-analyzer.com/guide/python) |
+| Java 8+, Kotlin and Android | [`io.github.dlepaux:realtime-bpm-analyzer`](https://central.sonatype.com/artifact/io.github.dlepaux/realtime-bpm-analyzer) | `implementation("io.github.dlepaux:realtime-bpm-analyzer:6.3.0")` | [Java and Kotlin](https://doc.realtime-bpm-analyzer.com/guide/java) |
+| C# on .NET Standard 2.0: Unity, Godot and .NET | [`RealtimeBpmAnalyzer`](https://www.nuget.org/packages/RealtimeBpmAnalyzer) | `dotnet add package RealtimeBpmAnalyzer` | [C#, Unity and Godot](https://doc.realtime-bpm-analyzer.com/guide/csharp) |
+| Swift 5.9+: iOS, macOS and Linux | [`realtime-bpm-analyzer-swift`](https://github.com/dlepaux/realtime-bpm-analyzer-swift) | Swift Package Manager, from `https://github.com/dlepaux/realtime-bpm-analyzer-swift` | [Swift](https://doc.realtime-bpm-analyzer.com/guide/swift) |
 
 <!-- x-release-please-end -->
 
@@ -121,7 +122,7 @@ const analyzer = await createRealtimeBpmAnalyzer(audioContext, {
 });
 ```
 
-See the [strict CSP guide](https://www.realtime-bpm-analyzer.com/guide/strict-csp) for Vite and extension setups.
+See the [strict CSP guide](https://doc.realtime-bpm-analyzer.com/guide/strict-csp) for Vite and extension setups.
 
 ### Node.js
 
@@ -134,7 +135,7 @@ const reading = await analyzeChannelData(channelData, 44100); // Float32Array of
 console.log(reading?.bpm, reading?.candidates);
 ```
 
-See the [Node.js guide](https://www.realtime-bpm-analyzer.com/guide/node).
+See the [Node.js guide](https://doc.realtime-bpm-analyzer.com/guide/node).
 
 ### Command line
 
@@ -145,7 +146,7 @@ npx realtime-bpm-analyzer-cli song.mp3        # 128 BPM, the engine, its confide
 npx realtime-bpm-analyzer-cli --json ./music  # every audio file of a folder, as JSON
 ```
 
-See the [command-line guide](https://www.realtime-bpm-analyzer.com/guide/cli).
+See the [command-line guide](https://doc.realtime-bpm-analyzer.com/guide/cli).
 
 ### AI assistants (MCP)
 
@@ -155,18 +156,18 @@ See the [command-line guide](https://www.realtime-bpm-analyzer.com/guide/cli).
 claude mcp add bpm -- npx -y realtime-bpm-analyzer-mcp   # Claude Code
 ```
 
-See the [MCP guide](https://www.realtime-bpm-analyzer.com/guide/mcp) for Claude Desktop and the two tools, `analyze_file` and `analyze_folder`.
+See the [MCP guide](https://doc.realtime-bpm-analyzer.com/guide/mcp) for Claude Desktop and the two tools, `analyze_file` and `analyze_folder`.
 
 ## Documentation
 
-**📖 [Full Documentation](https://www.realtime-bpm-analyzer.com)** - Complete guides, API reference, and tutorials
+**📖 [Full Documentation](https://doc.realtime-bpm-analyzer.com)** - Complete guides, API reference, and tutorials
 
 **Key sections:**
-- [Getting Started](https://www.realtime-bpm-analyzer.com/guide/getting-started) - Get up and running
-- [API Reference](https://www.realtime-bpm-analyzer.com/api) - Complete API documentation
-- [Examples](https://www.realtime-bpm-analyzer.com/examples) - Live demos and code samples
-- [Migration to v6](https://www.realtime-bpm-analyzer.com/guide/migration-v6) - Upgrading from 5.x
-- [Migration to v5](https://www.realtime-bpm-analyzer.com/guide/migration-v5) - Upgrading from v4.x
+- [Getting Started](https://doc.realtime-bpm-analyzer.com/guide/getting-started) - Get up and running
+- [API Reference](https://doc.realtime-bpm-analyzer.com/api/) - Complete API documentation
+- [Examples](https://doc.realtime-bpm-analyzer.com/examples/basic-usage) - Live demos and code samples
+- [Migration to v6](https://doc.realtime-bpm-analyzer.com/guide/migration-v6) - Upgrading from 5.x
+- [Migration to v5](https://doc.realtime-bpm-analyzer.com/guide/migration-v5) - Upgrading from v4.x
 
 ## Use Cases
 
@@ -175,6 +176,8 @@ See the [MCP guide](https://www.realtime-bpm-analyzer.com/guide/mcp) for Claude 
 - **File Analysis** - Whole-file BPM detection from local files
 - **Microphone Input** - Real-time analysis from live audio
 - **DJ Applications** - Beat matching and tempo detection
+
+Need musical key too? [Tessarel](https://tessarel.io/?utm_source=github&utm_medium=dev_channel&utm_campaign=tessarel_waitlist&utm_content=readme) is a key detection SDK from the same maker, licensed for closed-source commercial products.
 
 ## Running Examples Locally
 
@@ -202,7 +205,7 @@ These points cover the library, the CLI and the MCP server:
 - **No audio recording** - audio is analyzed, not kept
 - **Open source** - fully auditable code
 
-The website that presents them, realtime-bpm-analyzer.com, is a separate thing. Its tools analyze your audio in your browser, and the website measures its own pages with Google Analytics, as [Website Privacy](https://www.realtime-bpm-analyzer.com/website-privacy) describes.
+The website that presents them, realtime-bpm-analyzer.com, is a separate thing. Its tools analyze your audio in your browser, and the website, these docs included, measures its own pages with Google Analytics, as [Website Privacy](https://www.realtime-bpm-analyzer.com/website-privacy) describes.
 
 See [privacy.md](privacy.md) and [security.md](security.md) for details.
 

@@ -14,7 +14,7 @@ import { useAnalytics } from '../composables/useAnalytics'
 // values are the catalogue's (tools/analytics-events.ts), in snake_case like every other value.
 const props = withDefaults(defineProps<{
   variant?: 'inline' | 'block'
-  placement: 'demo_file_result' | 'demo_mic_stable' | 'demo_stream_stable' | 'getting_started_end'
+  placement: 'getting_started_end'
 }>(), {
   variant: 'block',
 })
@@ -120,8 +120,7 @@ function onClick() {
 
 <style scoped>
 /* All colors come from VitePress brand tokens so light/dark mode flips for
-   free. `color-mix` for tinted backgrounds — same pattern used in
-   BpmHeroTool's `.bpm-stable-pill`. */
+   free, with `color-mix` for tinted backgrounds. */
 
 .gh-star {
   font-family: inherit;

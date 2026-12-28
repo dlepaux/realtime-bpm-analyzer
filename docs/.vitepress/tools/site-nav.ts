@@ -1,65 +1,40 @@
-// The site's top navigation, musician-first: visitors come for the tools, so the
-// tools and the extension lead, and the library's pages share one Developers menu. VitePress
-// renders this one list on the desktop bar and in the mobile menu. Only menus moved here:
-// every link is an address the site already had, so no address changed.
-//
-// The CLI, the MCP server and "Migrating to v6" are in Developers from v6 on (and
-// no "Apps" menu, since the CLI and the MCP server are developer tools). The sidebar, the sitemap, the search and
-// llms.txt list the CLI and MCP guides too, since both packages are on npm (the noindex flip);
-// the theme draws their generic icons (custom.css). The Java and Python guides are in the sidebar,
-// the sitemap, the search and llms.txt since their ports reached Maven Central and PyPI, but not
-// in Developers: their first publish didn't add them there.
+// The docs' top navigation. VitePress renders this one list on the desktop bar and in the mobile
+// menu. The CLI, the MCP server and "Migrating to v6" are in Guides next to the first page to read;
+// every other guide is one click further, in the sidebar. The theme draws the CLI's and the MCP
+// server's generic icons (custom.css).
 import type { DefaultTheme } from 'vitepress'
-import { extensionNavItems, extensionPrivacyNavItems } from './extension-promo.ts'
+import { TOOLS_URL } from './site-url.ts'
 
 const CHANGELOG = 'https://github.com/dlepaux/realtime-bpm-analyzer/blob/main/packages/realtime-bpm-analyzer/changelog.md'
 
-const FREE_TOOLS: DefaultTheme.NavItemWithChildren = {
-  text: 'Free tools',
-  items: [
-    { text: 'BPM Analyzer', link: '/' },
-    { text: 'Tap Tempo', link: '/tap-tempo' },
-    { text: 'BPM to ms Calculator', link: '/bpm-to-ms' },
-    { text: 'Video BPM Finder', link: '/video-bpm' },
-    { text: 'BPM to Frames Calculator', link: '/bpm-to-frames' },
-    { text: 'Metronome', link: '/metronome' },
-    { text: 'Strobe Light', link: '/strobe-light' },
-  ],
-}
-
-/** The library's menu. The version heads the changelog, where it is what a reader compares. */
-function developersMenu(version: string): DefaultTheme.NavItemWithChildren {
-  return {
-    text: 'Developers',
-    // Tested against the page's path, so the menu lights up anywhere in the library's docs.
-    activeMatch: '^/(guide|api|examples)/',
-    items: [
-      { text: 'Library guide', link: '/guide/getting-started' },
-      { text: 'Examples', link: '/examples/basic-usage' },
-      { text: 'API reference', link: '/api/' },
-      { text: 'CLI', link: '/guide/cli' },
-      { text: 'MCP server', link: '/guide/mcp' },
-      { text: 'Migrating to v6', link: '/guide/migration-v6' },
-      { text: `v${version}`, items: [{ text: 'Changelog', link: CHANGELOG }] },
-    ],
-  }
-}
-
-function aboutMenu(storeUrl: string | null): DefaultTheme.NavItemWithChildren {
-  return {
-    text: 'About',
-    items: [
-      { text: 'Website privacy', link: '/website-privacy' },
-      ...extensionPrivacyNavItems(storeUrl),
-      { text: 'Library privacy', link: '/privacy' },
-      { text: 'Security', link: '/security' },
-      { text: 'Contributing', link: '/contributing' },
-      { text: 'Code of conduct', link: '/code-of-conduct' },
-    ],
-  }
-}
-
-/** The nav for this build: `storeUrl` is the extension switch, `version` the library's. */
-export function siteNav(storeUrl: string | null, version: string): DefaultTheme.NavItem[] {
-  return [FREE_TOOLS, ...extensionNavItems(storeUrl), developersMenu(version), aboutMenu(storeUrl)]
+/** The nav for this build. The library's `version` heads the changelog, where it is what a reader compares. */
+export function siteNav(version: string): DefaultTheme.NavItem[] {
+  return [
+    {
+      text: 'Guides',
+      // Tested against the page's path, so the menu lights up on every guide.
+      activeMatch: '^/guide/',
+      items: [
+        { text: 'Getting started', link: '/guide/getting-started' },
+        { text: 'CLI', link: '/guide/cli' },
+        { text: 'MCP server', link: '/guide/mcp' },
+        { text: 'Migrating to v6', link: '/guide/migration-v6' },
+        { text: `v${version}`, items: [{ text: 'Changelog', link: CHANGELOG }] },
+      ],
+    },
+    { text: 'Examples', link: '/examples/basic-usage', activeMatch: '^/examples/' },
+    { text: 'API reference', link: '/api/', activeMatch: '^/api/' },
+    {
+      text: 'About',
+      items: [
+        { text: 'Library privacy', link: '/privacy' },
+        { text: 'Website privacy', link: `${TOOLS_URL}/website-privacy`, target: '_self' },
+        { text: 'Security', link: '/security' },
+        { text: 'Contributing', link: '/contributing' },
+        { text: 'Code of conduct', link: '/code-of-conduct' },
+      ],
+    },
+    // The same project's other site, so it opens in the same tab.
+    { text: 'BPM tools', link: `${TOOLS_URL}/`, target: '_self' },
+  ]
 }

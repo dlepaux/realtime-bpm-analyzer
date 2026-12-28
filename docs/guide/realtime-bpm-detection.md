@@ -15,7 +15,7 @@ To detect BPM in real time, connect the audio source to
 a microphone or a live HTTP stream. The analysis runs on the audio thread, so
 the page's own work can't stall it.
 
-Only need the BPM of a song, not code? The [free tool on the home page](/)
+Only need the BPM of a song, not code? The [free BPM finder](https://www.realtime-bpm-analyzer.com/)
 reads a file, a radio stream URL or the microphone.
 
 The pattern below runs on the audio thread through an `AudioWorklet`, not

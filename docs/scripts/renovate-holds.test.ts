@@ -2,8 +2,6 @@
 // - The published engines of the CLI and the MCP server: raising them drops users on an older Node LTS,
 //   a breaking change ruled out on 2026-11-17.
 // - The steps that run Node at that floor: a bump there tests a newer Node than the floor promises.
-// - The markers job's Python: its requirements pin OpenTimelineIO's CPython wheel by hash, and OpenTimelineIO
-//   publishes none past 3.13, so a newer Python breaks `pip install --require-hashes`.
 // - The runtime floors of the published Python package (numpy >=1.26.4): the py311 job tests exactly that floor, and
 //   raising it drops users on the older major, as #455 would have.
 // - JUnit below 6 in the JVM package: JUnit 6 needs Java 17, and CI runs the same tests on Java 8 (#456).
@@ -105,16 +103,10 @@ test('Renovate leaves the steps at the Node floor alone, and bumps every other N
   }
 })
 
-test('Renovate leaves the markers job on the Python its hashed wheels are for, and bumps every other Python step', () => {
+test('Renovate bumps every Python step', () => {
   const steps = setupSteps('python')
-  const markers = steps.filter(({ job }) => job === 'markers')
-  assert.equal(markers.length, 1, 'the markers job sets up Python once')
-  const requirements = repoFile('docs/scripts/marker-conformance-requirements.txt')
-  assert.ok(requirements.includes(`CPython ${markers[0].dep.currentValue} `),
-    `the markers requirements' hashes are for CPython ${markers[0].dep.currentValue}`)
-  for (const { where, job, dep } of steps) {
-    assert.equal(isHeld(dep), job === 'markers', `${where} runs Python ${dep.currentValue}`)
-  }
+  assert.ok(steps.length > 0)
+  for (const { where, dep } of steps) assert.equal(isHeld(dep), false, `${where} runs Python ${dep.currentValue}`)
 })
 
 // pyproject's [project] dependencies, as Renovate's pep621 manager extracts them: "numpy>=1.26.4" → numpy, >=1.26.4

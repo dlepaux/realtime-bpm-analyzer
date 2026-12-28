@@ -96,6 +96,10 @@ jobs:
       - name: Test Node entry and CLI
         run: npm run test:node
 
+      # The developer-channel line: the same copy on every readme and docs surface, each link tagged with its place
+      - name: Test the developer-channel line
+        run: node --test bin/tessarel-line.test.mjs
+
       # docs/ is a workspace now: the root install and audit above already cover it
       - name: Docs typecheck
         run: npm run typecheck -w docs
@@ -618,7 +622,7 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # No npm ci: the build job's artifact is the dist, and prepack is a plain cp
+      # No npm ci: the build job's artifact is the dist, and prepack needs only Node (bin/npm-readme.mjs has no dependency)
       - name: Download build artifacts
         if: steps.unpublished.outputs.publish == 'true'
         uses: actions/download-artifact@v8
@@ -629,7 +633,7 @@ jobs:
 
       # npm's trusted publisher (OIDC, no token) is bound to this workflow file name and the npm environment:
       # renaming either means redoing the trusted-publisher setup on npmjs.com, or the publish fails.
-      # prepack copies the root readme.md and license.md into the package first.
+      # prepack copies the root readme.md (its developer-channel tags rewritten for npm) and license.md into the package first.
       - name: Publish to npm
         if: steps.unpublished.outputs.publish == 'true'
         working-directory: packages/realtime-bpm-analyzer

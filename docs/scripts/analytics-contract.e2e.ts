@@ -209,15 +209,22 @@ const HOUSE_AD_OFF = !houseAdOn(HOUSE_AD_CONFIG) && 'the house ad is switched of
 // From 1280px the theme shows the aside; below it the box sits in the page's flow, under the first screen.
 const DESKTOP = { width: 1280, height: 800 }
 const DEFAULT_VIEWPORT = { width: 800, height: 600 }
-const adHits = (mark: number) => hits.slice(mark)
+
+/**
+ * A page's own hits since the mark, told by the address each carries: one that the page before sent as
+ * it unloaded can arrive after the mark.
+ */
+type Visit = { readonly path: string; readonly mark: number }
+const hitsOf = ({ path, mark }: Visit) => hits.slice(mark).filter((hit) => new URL(hit.location).pathname === path)
+const adHits = (visit: Visit) => hitsOf(visit)
   .filter((hit) => hit.name.startsWith('house_ad_'))
   .map((hit) => [hit.name, hit.params])
 
-async function openFresh(path: string): Promise<number> {
-  const mark = hits.length
+async function openFresh(path: string): Promise<Visit> {
+  const visit = { path, mark: hits.length }
   await page.goto(`${SITE_URL}${path}`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
-  await waitFor(`the page_view of ${path}`, () => hits.slice(mark).some((hit) => hit.name === 'page_view'))
-  return mark
+  await waitFor(`the page_view of ${path}`, () => hitsOf(visit).some((hit) => hit.name === 'page_view'))
+  return visit
 }
 
 // The click leaves the page in the same tab, so its hit has to go out as the page unloads.
@@ -226,14 +233,14 @@ test('the box beside a guide is seen once, on load, and its click goes out as th
   await page.goto('about:blank')
   await page.setViewport(DESKTOP)
   try {
-    const mark = await openFresh('/guide/cli')
+    const visit = await openFresh('/guide/cli')
     const params = { placement: 'ad_aside', page_group: 'cli', creative: '200x200' }
-    await waitFor('the view of the box', () => adHits(mark).length >= 1)
-    assert.deepEqual(adHits(mark), [['house_ad_view', params]])
+    await waitFor('the view of the box', () => adHits(visit).length >= 1)
+    assert.deepEqual(adHits(visit), [['house_ad_view', params]])
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.maker-box.is-aside a')])
-    await waitFor('house_ad_click', () => adHits(mark).length >= 2)
+    await waitFor('house_ad_click', () => adHits(visit).length >= 2)
     // Each hit carries exactly its own params.
-    assert.deepEqual(adHits(mark), [['house_ad_view', params], ['house_ad_click', params]])
+    assert.deepEqual(adHits(visit), [['house_ad_view', params], ['house_ad_click', params]])
     assert.deepEqual(adRequests.map((url) => new URL(url).searchParams.get('utm_content')), ['cli-ad_aside-200x200'])
   } finally {
     await page.setViewport(DEFAULT_VIEWPORT)
@@ -241,16 +248,16 @@ test('the box beside a guide is seen once, on load, and its click goes out as th
 })
 
 test('the box in a page\'s flow is seen only once a scroll brings it in, and counted once', { skip: HOUSE_AD_OFF }, async () => {
-  const mark = await openFresh('/guide/node')
-  assert.deepEqual(adHits(mark), [], 'seen before it was on screen')
+  const visit = await openFresh('/guide/node')
+  assert.deepEqual(adHits(visit), [], 'seen before it was on screen')
   const scrollToBox = () => page.$eval('.maker-box.is-inline', (box) => box.scrollIntoView({ block: 'center' }))
   await scrollToBox()
-  await waitFor('the view of the box', () => adHits(mark).length >= 1)
+  await waitFor('the view of the box', () => adHits(visit).length >= 1)
   // Away and back: the first sighting was the only one.
   await page.evaluate(() => window.scrollTo(0, 0))
   await scrollToBox()
   await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
-  assert.deepEqual(adHits(mark), [['house_ad_view', { placement: 'ad_inline', page_group: 'guide', creative: '300x250' }]])
+  assert.deepEqual(adHits(visit), [['house_ad_view', { placement: 'ad_inline', page_group: 'guide', creative: '300x250' }]])
 })
 
 // What GA4 and its enhanced measurement send by themselves, with params of their own.

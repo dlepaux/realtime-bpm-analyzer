@@ -132,6 +132,6 @@ export function pageGroupOf(pathname: string): HouseAdPageGroup | null {
 export function houseAdFontPreload(config: HouseAdConfig, pathname: string, assets: readonly string[]): ['link', Record<string, string>][] {
   if (!houseAdOn(config) || pageGroupOf(pathname) === null) return []
   return assets
-    .filter((asset) => /\/archivo-ad[^/]*\.woff2$/.test(asset))
+    .filter((asset) => /\/maker-font[^/]*\.woff2$/.test(asset))
     .map((href) => ['link', { rel: 'preload', href, as: 'font', type: 'font/woff2', crossorigin: '' }])
 }

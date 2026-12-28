@@ -14,7 +14,7 @@ import { fetchHouseAd, houseAdAddress, houseAdFiles, writeHouseAd } from '../.vi
 const sum = (text: string) => createHash('sha256').update(text).digest('hex')
 const FILES: Record<string, string> = {
   'boxes.json': JSON.stringify({ small: '<a href="https://example.invalid/">small</a>', large: '<a href="https://example.invalid/">large</a>', unused: '<a>unused</a>' }),
-  'house-ad.css': '.fake{color:red}',
+  'house-ad.css': '@font-face{font-family:Fake;src:url("./archivo-ad.woff2")}.fake{color:red}',
   'archivo-ad.woff2': 'a made-up font',
   'OFL.txt': 'a made-up licence',
 }
@@ -86,15 +86,16 @@ test('it gives up on a server that never answers', { timeout: 5000 }, async () =
   await assert.rejects(fetchHouseAd(version(), 100), /boxes\.json could not be fetched: .*timeout/)
 })
 
-test('it writes the served files as they came and each box shown on its own, and nothing of an earlier version', async () => {
+test('it writes the served files, the font under a name of its own, and each box shown on its own, and nothing of an earlier version', async () => {
   const target = join(folder, 'written')
   const files = await fetchHouseAd(version())
   writeHouseAd(files, target, ['small'])
   writeFileSync(join(target, 'old.html'), 'old')
   writeHouseAd(files, target, ['small', 'large'])
-  assert.deepEqual(readdirSync(target).sort(), ['OFL.txt', 'archivo-ad.woff2', 'house-ad.css', 'large.html', 'small.html'])
+  assert.deepEqual(readdirSync(target).sort(), ['OFL.txt', 'house-ad.css', 'large.html', 'maker-font.woff2', 'small.html'])
   assert.equal(readFileSync(join(target, 'large.html'), 'utf8'), '<a href="https://example.invalid/">large</a>')
-  assert.equal(readFileSync(join(target, 'house-ad.css'), 'utf8'), FILES['house-ad.css'])
+  assert.equal(readFileSync(join(target, 'house-ad.css'), 'utf8'), '@font-face{font-family:Fake;src:url("./maker-font.woff2")}.fake{color:red}')
+  assert.equal(readFileSync(join(target, 'maker-font.woff2'), 'utf8'), FILES['archivo-ad.woff2'])
 })
 
 test('it refuses a version without a file or a box the site shows', () => {
@@ -105,6 +106,9 @@ test('it refuses a version without a file or a box the site shows', () => {
     const without = new Map([...files].filter(([other]) => other !== name))
     assert.throws(() => writeHouseAd(without, target, ['small']), new RegExp(`the version holds no ${name.replace('.', '\\.')}`))
   }
+  // A stylesheet that loads its font from elsewhere would leave the served one unused.
+  const restyled = new Map([...files, ['house-ad.css', new TextEncoder().encode('.fake{color:red}')] as const])
+  assert.throws(() => writeHouseAd(restyled, target, ['small']), /house-ad\.css doesn't load \.\/archivo-ad\.woff2/)
   assert.equal(existsSync(target), false)
 })
 
@@ -133,5 +137,5 @@ test('the font\'s licence goes beside the stylesheet and the font, once', () => 
   for (const name of ['client', 'ssr']) {
     step!.generateBundle.call({ environment: { name }, emitFile: (file) => emitted.push([file.fileName, new TextDecoder().decode(file.source)]) })
   }
-  assert.deepEqual(emitted, [['assets/archivo-ad.OFL.txt', FILES['OFL.txt']]])
+  assert.deepEqual(emitted, [['assets/maker-font.OFL.txt', FILES['OFL.txt']]])
 })

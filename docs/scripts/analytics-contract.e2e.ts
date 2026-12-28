@@ -230,7 +230,7 @@ test('the box beside a guide is seen once, on load, and its click goes out as th
     const params = { placement: 'ad_aside', page_group: 'cli', creative: '200x200' }
     await waitFor('the view of the box', () => adHits(mark).length >= 1)
     assert.deepEqual(adHits(mark), [['house_ad_view', params]])
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.house-ad.is-ad_aside a')])
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.maker-box.is-aside a')])
     await waitFor('house_ad_click', () => adHits(mark).length >= 2)
     // Each hit carries exactly its own params.
     assert.deepEqual(adHits(mark), [['house_ad_view', params], ['house_ad_click', params]])
@@ -243,7 +243,7 @@ test('the box beside a guide is seen once, on load, and its click goes out as th
 test('the box in a page\'s flow is seen only once a scroll brings it in, and counted once', { skip: HOUSE_AD_OFF }, async () => {
   const mark = await openFresh('/guide/node')
   assert.deepEqual(adHits(mark), [], 'seen before it was on screen')
-  const scrollToBox = () => page.$eval('.house-ad.is-ad_inline', (box) => box.scrollIntoView({ block: 'center' }))
+  const scrollToBox = () => page.$eval('.maker-box.is-inline', (box) => box.scrollIntoView({ block: 'center' }))
   await scrollToBox()
   await waitFor('the view of the box', () => adHits(mark).length >= 1)
   // Away and back: the first sighting was the only one.

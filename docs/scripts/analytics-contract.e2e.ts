@@ -21,12 +21,11 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import puppeteer, { type Browser, type HTTPRequest, type Page } from 'puppeteer'
-import { EVENTS, type EventSpec } from '../.vitepress/tools/analytics-events.ts'
+import { EVENTS } from '../.vitepress/tools/analytics-events.ts'
 import { HOUSE_AD_CONFIG } from '../.vitepress/tools/house-ad-config.ts'
 import { houseAdOn } from '../.vitepress/tools/house-ad.ts'
 import { GTAG_SRC } from '../.vitepress/tools/analytics-loader.ts'
 import { PRODUCTION_HOST, SITE_URL } from '../.vitepress/tools/site-url.ts'
-import { APP_ORIGIN } from '../.vitepress/tools/toolbox-entry.ts'
 
 const BASE_URL = process.env.CONTRACT_BASE_URL
 const NAVIGATION_TIMEOUT_MS = 90_000
@@ -42,9 +41,7 @@ type Hit = { readonly name: string; readonly location: string; readonly title: s
 
 const hits: Hit[] = []
 const blocked: string[] = []
-/** Requests for the musician app's origin, answered with a stub page so a click into it completes. */
-const appRequests: string[] = []
-/** Requests for the house ad's destination, answered the same way. */
+/** Requests for the house ad's destination, answered with a stub page so a click into it completes. */
 const adRequests: string[] = []
 const pageErrors: string[] = []
 let browser: Browser
@@ -80,12 +77,9 @@ async function route(request: HTTPRequest): Promise<void> {
   const url = request.url()
   if (new URL(url).hostname === PRODUCTION_HOST) return serveLocally(request).catch(() => request.abort())
   if (url.startsWith(GTAG_SRC)) return request.continue()
-  if (new URL(url).origin === APP_ORIGIN) {
-    appRequests.push(url)
-    return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><title>App stub</title>' })
-  }
   if (HOUSE_AD_CONFIG.destination && new URL(url).origin === new URL(HOUSE_AD_CONFIG.destination).origin) {
-    adRequests.push(url)
+    // The page only: Chrome also asks it for a favicon.
+    if (request.isNavigationRequest()) adRequests.push(url)
     return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Product stub</title>' })
   }
   // A beacon's body can be missing from postData(); fetchPostData() reads it back from the browser.
@@ -135,34 +129,8 @@ after(async () => {
 
 test('one page_view on load', async () => {
   await page.goto(`${SITE_URL}/`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
-  await page.waitForSelector('.bpm-source-btn')
   await waitFor('the first page_view', () => pageViews().length >= 1)
   assert.equal(pageViews().length, 1, JSON.stringify(pageViews()))
-})
-
-test('a hit carries exactly its own params, and none from the event before', async () => {
-  const buttons = await page.$$('.bpm-source-btn')
-  await buttons[2]?.click()
-  await waitFor('bpm_tab_change', () => eventsNamed('bpm_tab_change').length >= 1)
-  assert.deepEqual(eventsNamed('bpm_tab_change').map((hit) => hit.params), [{ mode: 'stream' }])
-
-  await page.type('#bpm-stream-url', 'https://www.youtube.com/watch?v=abc')
-  await waitFor('bpm_link_detected', () => eventsNamed('bpm_link_detected').length >= 1)
-  // `mode` was set by the event before: under GTM it rode along on this one too.
-  assert.deepEqual(eventsNamed('bpm_link_detected').map((hit) => hit.params), [{ platform: 'youtube' }])
-})
-
-// The musician pages always load as a new document (tools/musician-pages.ts): the tool's page_view
-// is the config's on the new page, and the click's event still leaves as the home unloads.
-test('a click to a musician page sends its event, then exactly one page_view from the new document', async () => {
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.home-tool-tile[href="/tap-tempo"]')])
-  await waitFor('the tool page_view', () => pageViews().length >= 2)
-  assert.deepEqual(eventsNamed('bpm_home_tool_clicked').map((hit) => hit.params), [{ tool: 'tap-tempo' }])
-  assert.equal(pageViews().length, 2, JSON.stringify(pageViews()))
-  assert.match(pageViews()[1]!.location, /\/tap-tempo$/)
-  assert.match(pageViews()[1]!.title, /^Tap Tempo/)
-  // Its referrer is the page left, not the outside referrer of the landing page.
-  assert.equal(pageViews()[1]!.referrer, pageViews()[0]!.location)
 })
 
 test('an in-site navigation between docs pages sends exactly one more page_view, and one on the way back', async () => {
@@ -196,17 +164,7 @@ async function pageViewsOfVisit(path: string, act: () => Promise<void> = async (
   return pageViews().length - before
 }
 
-// The other ways VitePress and the tools rewrite the address without a new page (review of #362).
-test('a tempo written into the address is not a page_view', async () => {
-  const count = await pageViewsOfVisit('/bpm-to-frames', async () => {
-    await page.waitForSelector('.bpm-input')
-    await page.click('.bpm-input', { count: 3 })
-    await page.type('.bpm-input', '128')
-    await page.waitForFunction(() => location.search.includes('bpm=128'))
-  })
-  assert.equal(count, 1, JSON.stringify(pageViews().slice(-3)))
-})
-
+// The other ways VitePress rewrites the address without a new page.
 test('a jump to a heading on the same page is not a page_view', async () => {
   const count = await pageViewsOfVisit('/guide/getting-started', async () => {
     await page.click('a.header-anchor')
@@ -215,8 +173,8 @@ test('a jump to a heading on the same page is not a page_view', async () => {
   assert.equal(count, 1, JSON.stringify(pageViews().slice(-3)))
 })
 
-test('an old .html address is one page_view, under its clean address', async () => {
-  const count = await pageViewsOfVisit('/tap-tempo.html')
+test('an old .html address is one page_view, though the router rewrites it', async () => {
+  const count = await pageViewsOfVisit('/guide/node.html')
   assert.equal(count, 1, JSON.stringify(pageViews().slice(-3)))
 })
 
@@ -227,9 +185,9 @@ test('a visit is unmarked, and a flagged browser marks every hit internal', asyn
   await page.evaluate(() => localStorage.setItem('rba:internal', '1'))
   try {
     const before = hits.length
-    await pageViewsOfVisit('/tap-tempo')
+    await pageViewsOfVisit('/guide/node')
     // Leaving the page before sends its user_engagement, unmarked: it belongs to the visit before.
-    const flagged = hits.slice(before).filter((hit) => hit.location.endsWith('/tap-tempo'))
+    const flagged = hits.slice(before).filter((hit) => hit.location.endsWith('/guide/node'))
     assert.ok(flagged.length > 0)
     assert.deepEqual(flagged.filter((hit) => hit.trafficType !== 'internal'), [], JSON.stringify(flagged))
   } finally {
@@ -237,158 +195,70 @@ test('a visit is unmarked, and a flagged browser marks every hit internal', asyn
   }
 })
 
-// The BPM tool's first sighting, with a real IntersectionObserver: once per page view,
-// whether the tool sits on the first screen or a scroll brings it in.
-const DESKTOP = { width: 1280, height: 800 }
-// A phone on its side: the tool's input area starts below its first screen.
-const PHONE_LANDSCAPE = { width: 844, height: 390, isMobile: true, hasTouch: true }
-const DEFAULT_VIEWPORT = { width: 800, height: 600 }
-
-/** How much of the tool's input area is on screen, from 0 to 1. */
-const toolBodyRatio = () => page.$eval('.bpm-tool-body', (body) => {
-  const box = body.getBoundingClientRect()
-  return Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0)) / box.height
+test('a click on the star button carries exactly its own params', async () => {
+  await pageViewsOfVisit('/guide/getting-started')
+  // The link opens GitHub in a new tab, which this test must not do.
+  await page.$eval('.gh-star__button', (link) => link.addEventListener('click', (event) => event.preventDefault()))
+  await page.click('.gh-star__button')
+  await waitFor('github_star_clicked', () => eventsNamed('github_star_clicked').length >= 1)
+  assert.deepEqual(eventsNamed('github_star_clicked').map((hit) => hit.params), [{ variant: 'block', placement: 'getting_started_end' }])
 })
+
+// Off, verify-house-ad.ts holds that no page has a box.
+const HOUSE_AD_OFF = !houseAdOn(HOUSE_AD_CONFIG) && 'the house ad is switched off'
+// From 1280px the theme shows the aside; below it the box sits in the page's flow, under the first screen.
+const DESKTOP = { width: 1280, height: 800 }
+const DEFAULT_VIEWPORT = { width: 800, height: 600 }
+const adHits = (mark: number) => hits.slice(mark)
+  .filter((hit) => hit.name.startsWith('house_ad_'))
+  .map((hit) => [hit.name, hit.params])
 
 async function openFresh(path: string): Promise<number> {
   const mark = hits.length
   await page.goto(`${SITE_URL}${path}`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
-  await page.waitForSelector('.bpm-tool-body')
   await waitFor(`the page_view of ${path}`, () => hits.slice(mark).some((hit) => hit.name === 'page_view'))
   return mark
 }
 
-const toolSeenSince = (mark: number) => hits.slice(mark).filter((hit) => hit.name === 'bpm_tool_seen').map((hit) => hit.params)
-
-test('the tool on the first screen is seen on load, once', async () => {
+// The click leaves the page in the same tab, so its hit has to go out as the page unloads.
+test('the box beside a guide is seen once, on load, and its click goes out as the page leaves', { skip: HOUSE_AD_OFF }, async () => {
+  // Off the page before: the wider window would show it its own box beside the guide.
+  await page.goto('about:blank')
   await page.setViewport(DESKTOP)
   try {
-    const mark = await openFresh('/')
-    assert.ok(await toolBodyRatio() >= 0.5, 'the tool should start on the first screen at this size')
-    await page.evaluate(() => window.scrollBy(0, 400))
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
-    assert.deepEqual(toolSeenSince(mark), [{ page: 'home', seen_on: 'load' }])
+    const mark = await openFresh('/guide/cli')
+    const params = { placement: 'ad_aside', page_group: 'cli', creative: '200x200' }
+    await waitFor('the view of the box', () => adHits(mark).length >= 1)
+    assert.deepEqual(adHits(mark), [['house_ad_view', params]])
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.house-ad.is-ad_aside a')])
+    await waitFor('house_ad_click', () => adHits(mark).length >= 2)
+    // Each hit carries exactly its own params.
+    assert.deepEqual(adHits(mark), [['house_ad_view', params], ['house_ad_click', params]])
+    assert.deepEqual(adRequests.map((url) => new URL(url).searchParams.get('utm_content')), ['cli-ad_aside-200x200'])
   } finally {
     await page.setViewport(DEFAULT_VIEWPORT)
   }
 })
 
-test('the tool below the first screen is seen only once a scroll brings it in', async () => {
-  await page.setViewport(PHONE_LANDSCAPE)
-  try {
-    const mark = await openFresh('/video-bpm')
-    assert.ok(await toolBodyRatio() < 0.5, 'the tool should start below the first screen at this size')
-    assert.deepEqual(toolSeenSince(mark), [], 'seen before it was on screen')
-
-    await page.$eval('.bpm-tool-body', (body) => body.scrollIntoView({ block: 'center' }))
-    await waitFor('bpm_tool_seen', () => toolSeenSince(mark).length >= 1)
-    // Away and back: the first sighting was the only one.
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await page.$eval('.bpm-tool-body', (body) => body.scrollIntoView({ block: 'center' }))
-    await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
-    assert.deepEqual(toolSeenSince(mark), [{ page: 'video-bpm', seen_on: 'scroll' }])
-  } finally {
-    await page.setViewport(DEFAULT_VIEWPORT)
-  }
-})
-
-// The way into the musician app. The click leaves the page in the same tab, so its hit has
-// to go out as the page unloads: the app's origin answers with a stub page, so the navigation
-// completes and the old page really unloads. The address the browser asks for is the link's own
-// path with nothing added but `_gl`: GA4's cross-domain linker, which the data stream's "Configure
-// your domains" turns on and gtag.js adds at click time. A UTM or anything else fails here.
-test('opening the toolbox sends where the entry sits, and nothing else, as the page leaves', async () => {
-  await page.setViewport(DESKTOP)
-  try {
-    const mark = await openFresh('/video-bpm')
-    const href = await page.$eval('.toolbox-entry.is-nav', (link) => link.getAttribute('href'))
-    assert.equal(href, `${APP_ORIGIN}/video-bpm`)
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.toolbox-entry.is-nav')])
-    assert.equal(new URL(page.url()).origin, APP_ORIGIN, 'the click should have left for the app')
-    assert.equal(appRequests.length, 1, appRequests.join(' '))
-    const opened = new URL(appRequests[0] ?? '')
-    assert.equal(`${opened.origin}${opened.pathname}`, href)
-    assert.deepEqual([...opened.searchParams.keys()].filter((key) => key !== '_gl'), [], opened.search)
-    assert.equal(opened.hash, '')
-    const clicks = () => hits.slice(mark).filter((hit) => hit.name === 'app_link_clicked')
-    await waitFor('app_link_clicked', () => clicks().length >= 1)
-    assert.deepEqual(clicks().map((hit) => hit.params), [{ placement: 'app_nav' }])
-  } finally {
-    await page.setViewport(DEFAULT_VIEWPORT)
-  }
-})
-
-// The house ad's A/B test (tools/house-ad-pick.ts). Off, verify-house-ad.ts holds that no page has a box.
-const HOUSE_AD_OFF = !houseAdOn(HOUSE_AD_CONFIG) && 'the house ad is switched off'
-const adEvents = (mark: number) => hits.slice(mark)
-  .filter((hit) => hit.name.startsWith('house_ad_') && hit.params.page_group === 'home')
-  .map((hit) => [hit.name, hit.params])
-/** The boxes a visitor sees: the utm_content of each link that is not hidden. */
-const shownBoxes = () => page.$$eval('.house-ad-slot a', (links) =>
-  links.filter((link) => link.checkVisibility()).map((link) => new URL((link as HTMLAnchorElement).href).searchParams.get('utm_content')))
-const scrollToBox = () => page.$$eval('.house-ad-slot', (slots) =>
-  slots.find((slot) => slot.checkVisibility())?.scrollIntoView({ block: 'center' }))
-
-// The one way a home or tool page opens without a full load is Back from a docs page: a new page view, so
-// a new draw. The visit draws A, then B, and each box is counted once, under its own name.
-test('the home shows, counts and links only the box drawn, and Back draws again', { skip: HOUSE_AD_OFF }, async () => {
-  type Drawn = Window & { draw?: number; sameDocument?: true }
-  const { identifier } = await page.evaluateOnNewDocument(() => {
-    const random = Math.random
-    ;(window as Drawn).draw = 0.4999
-    Math.random = () => (window as Drawn).draw ?? random()
-  })
-  await page.setViewport(DESKTOP)
-  try {
-    const mark = await openFresh('/')
-    assert.deepEqual(await shownBoxes(), ['home-ad_section-wide'])
-    const sectionParams = { placement: 'ad_section', page_group: 'home', creative: 'wide' }
-    await scrollToBox()
-    await waitFor('the view of box A', () => adEvents(mark).length >= 1)
-    // Away and back: still one view.
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await scrollToBox()
-    await page.evaluate(() => { (window as Drawn).sameDocument = true })
-    await page.$eval('.vp-doc a[href^="/guide/"]', (link) => (link as HTMLElement).click())
-    await page.waitForSelector('.house-ad.is-ad_aside, .house-ad.is-ad_inline')
-
-    await page.evaluate(() => { (window as Drawn).draw = 0.5 })
-    await page.goBack()
-    await page.waitForSelector('.house-ad-slot')
-    assert.equal(await page.evaluate(() => (window as Drawn).sameDocument), true, 'Back loaded a new document')
-    assert.deepEqual(await shownBoxes(), ['home-ad_tool-wide'])
-    await scrollToBox()
-    await waitFor('the view of box B', () => adEvents(mark).length >= 2)
-    const toolParams = { ...sectionParams, placement: 'ad_tool' }
-    assert.deepEqual(adEvents(mark), [['house_ad_view', sectionParams], ['house_ad_view', toolParams]])
-
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.house-ad-slot--ad_tool a')])
-    const opened = adRequests.map((url) => Object.fromEntries(new URL(url).searchParams))
-    assert.deepEqual(opened.map(({ utm_content, utm_medium }) => [utm_medium, utm_content]), [['house_ad', 'home-ad_tool-wide']])
-    await waitFor('house_ad_click', () => adEvents(mark).length >= 3)
-    assert.deepEqual(adEvents(mark).slice(2), [['house_ad_click', toolParams]])
-  } finally {
-    await page.removeScriptToEvaluateOnNewDocument(identifier)
-    await page.setViewport(DEFAULT_VIEWPORT)
-  }
-})
-
-test('without JavaScript the home shows box A', { skip: HOUSE_AD_OFF }, async () => {
-  await page.setJavaScriptEnabled(false)
-  try {
-    await page.goto(`${SITE_URL}/`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
-    assert.deepEqual(await shownBoxes(), ['home-ad_section-wide'])
-  } finally {
-    await page.setJavaScriptEnabled(true)
-  }
+test('the box in a page\'s flow is seen only once a scroll brings it in, and counted once', { skip: HOUSE_AD_OFF }, async () => {
+  const mark = await openFresh('/guide/node')
+  assert.deepEqual(adHits(mark), [], 'seen before it was on screen')
+  const scrollToBox = () => page.$eval('.house-ad.is-ad_inline', (box) => box.scrollIntoView({ block: 'center' }))
+  await scrollToBox()
+  await waitFor('the view of the box', () => adHits(mark).length >= 1)
+  // Away and back: the first sighting was the only one.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await scrollToBox()
+  await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
+  assert.deepEqual(adHits(mark), [['house_ad_view', { placement: 'ad_inline', page_group: 'guide', creative: '300x250' }]])
 })
 
 // What GA4 and its enhanced measurement send by themselves, with params of their own.
 const COLLECTED_BY_GA = new Set(['page_view', 'user_engagement', 'scroll', 'click', 'file_download', 'form_start', 'form_submit', 'view_search_results'])
 
 test('every event sent is in the catalogue, with declared params only, and nothing broke the page', () => {
-  const ours = new Set(Object.values(EVENTS as Record<string, EventSpec>).flatMap((spec) => Object.keys(spec.params)))
+  const catalogue: Record<string, readonly string[]> = EVENTS
+  const ours = new Set(Object.values(catalogue).flat())
   for (const hit of hits) {
     // The website privacy page says that every event carries the page's address.
     assert.equal(new URL(hit.location).hostname, PRODUCTION_HOST, hit.name)
@@ -397,9 +267,9 @@ test('every event sent is in the catalogue, with declared params only, and nothi
       for (const key of Object.keys(hit.params)) assert.ok(!ours.has(key), `${hit.name} carries ${key}`)
       continue
     }
-    const spec = (EVENTS as Record<string, EventSpec>)[hit.name]
-    assert.ok(spec, `${hit.name} is not in the catalogue`)
-    for (const key of Object.keys(hit.params)) assert.ok(Object.hasOwn(spec.params, key), `${hit.name}.${key} is not declared`)
+    const declared = catalogue[hit.name]
+    assert.ok(declared, `${hit.name} is not in the catalogue`)
+    for (const key of Object.keys(hit.params)) assert.ok(declared.includes(key), `${hit.name}.${key} is not declared`)
   }
   assert.deepEqual(pageErrors, [])
 })

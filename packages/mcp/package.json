@@ -44,7 +44,7 @@
     "lint:fix": "eslint . --fix",
     "test": "node --test 'tests/**/*.test.mjs'"
   },
-  "homepage": "https://www.realtime-bpm-analyzer.com/guide/mcp",
+  "homepage": "https://doc.realtime-bpm-analyzer.com/guide/mcp",
   "repository": {
     "type": "git",
     "url": "https://github.com/dlepaux/realtime-bpm-analyzer",

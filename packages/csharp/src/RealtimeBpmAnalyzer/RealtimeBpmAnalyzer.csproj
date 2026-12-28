@@ -17,7 +17,7 @@
     <Description>Offline BPM analysis of PCM samples, in pure managed C#: the .NET port of the realtime-bpm-analyzer JS library, with the same readings, which shared conformance vectors check. For Unity, Godot C# and .NET apps.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
-    <PackageProjectUrl>https://www.realtime-bpm-analyzer.com</PackageProjectUrl>
+    <PackageProjectUrl>https://doc.realtime-bpm-analyzer.com</PackageProjectUrl>
     <RepositoryUrl>https://github.com/dlepaux/realtime-bpm-analyzer</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>bpm;tempo;beat-detection;audio;music;unity;godot</PackageTags>

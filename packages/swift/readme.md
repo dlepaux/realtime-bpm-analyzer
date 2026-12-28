@@ -1,6 +1,6 @@
 # realtime-bpm-analyzer for Swift
 
-The offline BPM analysis of [realtime-bpm-analyzer](https://www.realtime-bpm-analyzer.com), ported to pure Swift. You
+The offline BPM analysis of [realtime-bpm-analyzer](https://doc.realtime-bpm-analyzer.com), ported to pure Swift. You
 pass the decoded samples of one channel and get a reading back: the tempo, its confidence, and the other candidate
 tempos.
 

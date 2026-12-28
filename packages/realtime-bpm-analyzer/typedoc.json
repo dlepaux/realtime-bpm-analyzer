@@ -3,7 +3,7 @@
   "name": "API Reference",
   "entryPoints": ["./src/index.ts"],
   "out": "../../docs/api",
-  "plugin": ["typedoc-plugin-markdown"],
+  "plugin": ["typedoc-plugin-markdown", "./typedoc-tessarel-line.mjs", "./typedoc-vitepress-anchors.mjs"],
   "tsconfig": "./tsconfig.docs.json",
   
   "exclude": ["**/tests/**", "**/testing/**", "**/node_modules/**"],

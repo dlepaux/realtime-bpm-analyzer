@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { GA_MEASUREMENT_ID, GTAG_SRC, INTERNAL_FLAG_KEY, gaLoaderScript } from '../.vitepress/tools/analytics-loader.ts'
-import { PRODUCTION_HOST, SITE_URL } from '../.vitepress/tools/site-url.ts'
+import { PRODUCTION_HOST, SITE_URL, TOOLS_URL } from '../.vitepress/tools/site-url.ts'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -41,7 +41,7 @@ test('the production host is the site config\'s, with no second literal', () => 
   assert.doesNotMatch(read('../.vitepress/tools/analytics-loader.ts'), /realtime-bpm-analyzer\.com/)
   const config = read('../.vitepress/config.ts')
   assert.match(config, /gaLoaderScript\(\)/)
-  assert.doesNotMatch(config, /'https:\/\/www\.realtime-bpm-analyzer\.com/)
+  assert.doesNotMatch(config, /'https:\/\/[a-z]+\.realtime-bpm-analyzer\.com/)
 })
 
 test('on the production host: gtag.js loads once and gtag is configured with the ID', () => {
@@ -55,7 +55,7 @@ test('on the production host: gtag.js loads once and gtag is configured with the
 })
 
 test('anywhere else nothing loads and gtag is never defined', () => {
-  for (const host of ['localhost', '127.0.0.1', 'example.github.io', 'realtime-bpm-analyzer.com', `preview.${PRODUCTION_HOST}`, '']) {
+  for (const host of ['localhost', '127.0.0.1', 'example.github.io', new URL(TOOLS_URL).hostname, `preview.${PRODUCTION_HOST}`, '']) {
     const page = runLoader(host)
     assert.deepEqual(page.appended, [], host)
     assert.equal(page.gtag, undefined, host)

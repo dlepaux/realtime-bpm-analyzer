@@ -1,5 +1,5 @@
 {
-  "name": "Realtime BPM Analyzer",
+  "name": "Realtime BPM Analyzer docs",
   "short_name": "BPM",
   "id": "/",
   "start_url": "/",
@@ -15,18 +15,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Metronome",
-      "url": "/metronome",
-      "icons": [{ "src": "/favicon/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }]
-    },
-    {
-      "name": "Tap Tempo",
-      "url": "/tap-tempo",
-      "icons": [{ "src": "/favicon/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }]
     }
   ],
   "theme_color": "#ffffff",

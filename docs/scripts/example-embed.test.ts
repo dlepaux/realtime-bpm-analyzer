@@ -44,8 +44,8 @@ test('every example type-checks before vite bundles it', () => {
 })
 
 // The file examples take video too: the browser decodes a video's sound track like any
-// audio file, as /video-bpm does. The three say it in the same words, so a reader can compare them.
-// The limits are the page's FAQ, plus the iOS .mov failure measured on the site.
+// audio file. The three say it in the same words, so a reader can compare them.
+// The iOS .mov failure was measured on a phone.
 const FILE_FORMATS = 'Audio or video files. For a video, its sound track is analyzed: MP4 with AAC sound and WebM usually work, MOV and MKV depend on the browser and the codec inside, and iPhone .mov files don’t decode on iOS. The whole file is read into memory, so for a long video, export the sound or a shorter clip.'
 const DECODE_ERROR = 'This file could not be decoded. Try an MP3, WAV, OGG or FLAC file. For a video, try MP4 or WebM, or export its sound as WAV.'
 // The same limits in the readmes and the docs, in their markdown form.
@@ -56,12 +56,10 @@ const FILE_EXAMPLES = {
   '07-vue-basic': read('../../examples/07-vue-basic/src/components/bpm-analyzer.vue'),
 }
 
-test('the file examples accept video files, as /video-bpm does', () => {
-  const page = read('../.vitepress/components/BpmHeroTool.vue').match(/type="file"\s+accept="([^"]*)"/)?.[1]
-  assert.equal(page, 'audio/*,video/*')
+test('the file examples accept video files', () => {
   for (const [example, source] of Object.entries(FILE_EXAMPLES)) {
     const accepts = [...source.matchAll(/type="file"[\s\S]*?accept="([^"]*)"/g)].map(m => m[1])
-    assert.deepEqual(accepts, [page], `${example}: accept=${JSON.stringify(accepts)}`)
+    assert.deepEqual(accepts, ['audio/*,video/*'], `${example}: accept=${JSON.stringify(accepts)}`)
     assert.ok(source.includes('aria-label="Audio or video file"'), `${example}: the file input has no accessible name`)
   }
 })

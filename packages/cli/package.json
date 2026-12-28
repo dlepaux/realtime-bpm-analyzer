@@ -55,7 +55,7 @@
     "lint:fix": "eslint . --fix",
     "test": "node --test 'tests/**/*.test.mjs'"
   },
-  "homepage": "https://www.realtime-bpm-analyzer.com/guide/cli",
+  "homepage": "https://doc.realtime-bpm-analyzer.com/guide/cli",
   "repository": {
     "type": "git",
     "url": "https://github.com/dlepaux/realtime-bpm-analyzer",

@@ -1,11 +1,11 @@
 // Run with `npm test`. The built-site checks catch what they claim to catch.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { HOME_H1, NOT_IN_SITEMAP, seoProblems } from './seo-output.ts'
-import type { BuiltSite } from './extension-switch.ts'
+import { NOT_IN_SITEMAP, seoProblems } from './seo-output.ts'
+import type { BuiltSite } from './built-site.ts'
 import { SITE_DESCRIPTION } from '../.vitepress/tools/page-description.ts'
+import { SITE_URL as SITE } from '../.vitepress/tools/site-url.ts'
 
-const SITE = 'https://www.realtime-bpm-analyzer.com'
 const TIME = '<time datetime="2026-11-03T10:00:00.000Z" data-v-1>November 3, 2026</time>'
 const DATES = '"datePublished":"2025-02-01T09:00:00.000Z","dateModified":"2026-11-03T10:00:00.000Z"'
 const GUIDE = `<meta property="og:type" content="article"><script type="application/ld+json">{"@graph":[{"@type":"TechArticle",${DATES}}]}</script><p>Last updated: ${TIME}</p>`
@@ -15,32 +15,29 @@ const canonical = (url: string) => `<link rel="canonical" href="${SITE}${url}">`
 const description = (text: string) => `<meta name="description" content="${text}">`
 const sitemap = (urls: readonly string[]) => urls.map((url) => `<url><loc>${SITE}${url}</loc></url>`).join('')
 // The clean URLs of the fixture's indexable pages, all in its sitemap by default.
-const LISTED = ['/', '/website-privacy', ...GUIDES.map((name) => `/guide/${name}`)]
+const LISTED = ['/', '/privacy', ...GUIDES.map((name) => `/guide/${name}`)]
 
 function site(overrides: Record<string, string> = {}): BuiltSite {
   const files: Record<string, string> = {
-    'index.html': `${canonical('/')}${description('Find the BPM of a song')}<h1 class="heading"><!--[--><span class="text">${HOME_H1}</span></h1><p>Maintained by David Lepaux. Last updated ${TIME}.</p>`,
+    'index.html': `${canonical('/')}${description('Read the tempo of audio')}<h1 class="heading"><!--[--><span class="name">Realtime BPM Analyzer</span></h1>`,
     'sitemap.xml': sitemap(LISTED),
-    'website-privacy.html': `${canonical('/website-privacy')}${description('What the site measures')}<p>privacy</p>`,
+    'privacy.html': `${canonical('/privacy')}${description('What the library collects')}<p>privacy</p>`,
     '404.html': '<h1>Page not found</h1>',
-    'guide/quick-start.html': '<meta http-equiv="refresh" content="0; url=/guide/getting-started">',
     ...Object.fromEntries(GUIDES.map((name) => [`guide/${name}.html`, `${canonical(`/guide/${name}`)}${description(`The ${name} guide`)}${GUIDE}`])),
     ...overrides,
   }
-  return { paths: Object.keys(files), read: (path) => files[path] ?? '', size: (path) => (files[path] ?? '').length }
+  return { paths: Object.keys(files), read: (path) => files[path] ?? '' }
 }
 
 test('seoProblems: a site that follows the rules passes', () => {
   assert.deepEqual(seoProblems(site()), [])
 })
 
-test('seoProblems: home needs one h1 holding only the search phrase, and a dated byline', () => {
-  const two = site({ 'index.html': `<h1>Realtime BPM Analyzer</h1><h1>${HOME_H1}</h1><p>Maintained by ${TIME}</p>` })
-  assert.match(seoProblems(two).join(), /2 h1 elements/)
-  const brand = site({ 'index.html': `<h1><span>Realtime BPM Analyzer</span><span>${HOME_H1}</span></h1><p>Maintained by ${TIME}</p>` })
-  assert.match(seoProblems(brand).join(), /the h1 reads/)
-  const undated = site({ 'index.html': `<h1>${HOME_H1}</h1><p>Maintained by David. <time datetime="2026-11-03"></time></p>` })
-  assert.match(seoProblems(undated).join(), /no byline with a date/)
+test('seoProblems: the front page has one h1, with words in it', () => {
+  const front = (html: string) => seoProblems(site({ 'index.html': `${canonical('/')}${description('Read the tempo of audio')}${html}` }))
+  assert.deepEqual(front('<h1>Realtime BPM Analyzer</h1><h1>Install</h1>'), ['front page: 2 h1 elements, expected 1'])
+  assert.deepEqual(front('<p>Realtime BPM Analyzer</p>'), ['front page: 0 h1 elements, expected 1'])
+  assert.deepEqual(front('<h1><!--[--><span> </span></h1>'), ['front page: an empty h1'])
 })
 
 // Since both reached npm and their noindex was lifted, the CLI and MCP
@@ -101,51 +98,62 @@ test('seoProblems: a page meant to rank that is missing from the sitemap fails',
 })
 
 test('seoProblems: a page in the sitemap that is noindex fails, in either attribute order', () => {
-  const tagged = site({ 'website-privacy.html': `${canonical('/website-privacy')}${description('What the site measures')}<meta content="noindex, nofollow" name="robots">` })
-  assert.deepEqual(seoProblems(tagged), [`${SITE}/website-privacy: in the sitemap but noindex`])
+  const tagged = site({ 'privacy.html': `${canonical('/privacy')}${description('What the library collects')}<meta content="noindex, nofollow" name="robots">` })
+  assert.deepEqual(seoProblems(tagged), [`${SITE}/privacy: in the sitemap but noindex`])
 })
 
 test('seoProblems: every sitemap URL has one canonical, its own, and a built page', () => {
-  const other = site({ 'website-privacy.html': `${canonical('/website-privacy.html')}<p>privacy</p>` })
-  assert.match(seoProblems(other).join(), /\/website-privacy: canonical is .*\/website-privacy\.html, expected the sitemap URL/)
-  const none = site({ 'website-privacy.html': '<p>privacy</p>' })
-  assert.match(seoProblems(none).join(), /\/website-privacy: canonical is missing/)
-  const two = site({ 'website-privacy.html': `${canonical('/website-privacy')}${canonical('/')}` })
-  assert.match(seoProblems(two).join(), /\/website-privacy: canonical is .*, .*expected/)
+  const other = site({ 'privacy.html': `${canonical('/privacy.html')}<p>privacy</p>` })
+  assert.match(seoProblems(other).join(), /\/privacy: canonical is .*\/privacy\.html, expected the sitemap URL/)
+  const none = site({ 'privacy.html': '<p>privacy</p>' })
+  assert.match(seoProblems(none).join(), /\/privacy: canonical is missing/)
+  const two = site({ 'privacy.html': `${canonical('/privacy')}${canonical('/')}` })
+  assert.match(seoProblems(two).join(), /\/privacy: canonical is .*, .*expected/)
   const ghost = site({ 'sitemap.xml': sitemap([...LISTED, '/tap-tempo']) })
   assert.deepEqual(seoProblems(ghost), [`sitemap: ${SITE}/tap-tempo has no built page`])
-  const offSite = site({ 'sitemap.xml': sitemap(LISTED).replace(`${SITE}/website-privacy`, 'https://realtime-bpm-analyzer.com/website-privacy') })
-  assert.match(seoProblems(offSite).join(), /is not on https:\/\/www\./)
+  const offSite = site({ 'sitemap.xml': sitemap(LISTED).replace(`${SITE}/privacy`, 'https://realtime-bpm-analyzer.com/privacy') })
+  assert.match(seoProblems(offSite).join(), /is not on https:\/\/doc\./)
 })
 
-test('seoProblems: noindex pages, redirect stubs and the listed exclusions stay out of the sitemap without a problem', () => {
+test('seoProblems: noindex pages and the listed exclusions stay out of the sitemap without a problem', () => {
   const quiet = site({
     'readme.html': '<meta name="robots" content="noindex, nofollow">',
     'google4e3a3e9414465dcf.html': 'google-site-verification: google4e3a3e9414465dcf.html',
     'examples/01-vanilla-basic/index.html': '<div id="app"></div>',
-    'modules.html': '<meta http-equiv="refresh" content="0; url=/api/">',
   })
   assert.deepEqual(seoProblems(quiet), [])
   for (const { reason } of NOT_IN_SITEMAP) assert.ok(reason.length > 10, 'each exclusion says why')
 })
 
 test('seoProblems: no page carries an empty @graph', () => {
-  const empty = site({ 'website-privacy.html': '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>' })
-  assert.match(seoProblems(empty).join(), /website-privacy\.html: an empty @graph/)
+  const empty = site({ 'privacy.html': '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>' })
+  assert.match(seoProblems(empty).join(), /privacy\.html: an empty @graph/)
 })
 
 // The API reference and the copied root files all carried the site's description.
 test('seoProblems: every page in the sitemap has a description of its own', () => {
-  const fallback = site({ 'website-privacy.html': `${canonical('/website-privacy')}${description(SITE_DESCRIPTION)}` })
-  assert.deepEqual(seoProblems(fallback), ["website-privacy.html: the site's default meta description"])
-  const shared = site({ 'website-privacy.html': `${canonical('/website-privacy')}${description('Find the BPM of a song')}` })
+  const fallback = site({ 'privacy.html': `${canonical('/privacy')}${description(SITE_DESCRIPTION)}` })
+  assert.deepEqual(seoProblems(fallback), ["privacy.html: the site's default meta description"])
+  const shared = site({ 'privacy.html': `${canonical('/privacy')}${description('Read the tempo of audio')}` })
   assert.deepEqual(seoProblems(shared), [
-    'index.html: the same meta description as website-privacy.html',
-    'website-privacy.html: the same meta description as index.html',
+    'index.html: the same meta description as privacy.html',
+    'privacy.html: the same meta description as index.html',
   ])
   const none = site({ 'guide/node.html': `${canonical('/guide/node')}${GUIDE}` })
   assert.deepEqual(seoProblems(none), ['guide/node.html: no meta description'])
   // Either attribute order.
-  const reversed = site({ 'website-privacy.html': `${canonical('/website-privacy')}<meta content="${SITE_DESCRIPTION}" name="description">` })
-  assert.deepEqual(seoProblems(reversed), ["website-privacy.html: the site's default meta description"])
+  const reversed = site({ 'privacy.html': `${canonical('/privacy')}<meta content="${SITE_DESCRIPTION}" name="description">` })
+  assert.deepEqual(seoProblems(reversed), ["privacy.html: the site's default meta description"])
+})
+
+test('seoProblems: a link to an anchor its page lacks is caught, on the same page or another', () => {
+  const linking = (href: string) => seoProblems(site({
+    'privacy.html': `${canonical('/privacy')}${description('What the library collects')}<h2 id="what-we-keep">Kept</h2><a class="x" href="${href}">there</a>`,
+  }))
+  for (const href of ['#what-we-keep', './privacy#what-we-keep', `${SITE}/privacy#what-we-keep`, 'https://example.com/#gone']) {
+    assert.deepEqual(linking(href), [], href)
+  }
+  assert.deepEqual(linking('#what_we_keep'), ['privacy.html: no anchor at /privacy#what_we_keep'])
+  assert.deepEqual(linking('/guide/node#gone'), ['privacy.html: no anchor at /guide/node#gone'])
+  assert.deepEqual(linking('#100%'), ['privacy.html: no anchor at /privacy#100%'])
 })

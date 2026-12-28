@@ -1,6 +1,6 @@
 # realtime-bpm-analyzer for Python
 
-The offline BPM analysis of [realtime-bpm-analyzer](https://www.realtime-bpm-analyzer.com), ported to Python. You
+The offline BPM analysis of [realtime-bpm-analyzer](https://doc.realtime-bpm-analyzer.com), ported to Python. You
 pass the decoded samples of one channel and get a reading back: the tempo, its confidence, and the other candidate
 tempos.
 

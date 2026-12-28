@@ -1,22 +1,16 @@
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { createRequire } from 'module'
 import { execFile } from 'node:child_process'
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { isUsersOnlyExtensionPage } from './tools/extension-pages'
-import { isGuidePage, isNoindexPage, isUnpublishedGuide, SCHEMA_WEB_APPLICATION, siteGraph, techArticle, toolFaqPage } from './tools/site-schema'
-import { EDGE_URL, STORE_URL } from './tools/extension-live'
+import { isGuidePage, isNoindexPage, isUnpublishedGuide, siteGraph, techArticle } from './tools/site-schema'
 import { siteNav } from './tools/site-nav'
 import { fallbackDescription, SITE_DESCRIPTION } from './tools/page-description'
-import { EXTENSION_SHARE_IMAGE, excludedSources, extensionHomeHero, extensionPageSchema, llmsWithExtension } from './tools/extension-promo'
 import { gaLoaderScript } from './tools/analytics-loader'
-import { SITE_URL } from './tools/site-url'
+import { SITE_URL, TOOLS_URL } from './tools/site-url'
 import { houseAdFontPreload, houseAdOn } from './tools/house-ad'
 import { HOUSE_AD_BOXES, HOUSE_AD_CONFIG } from './tools/house-ad-config'
 import { fetchHouseAd, houseAdAddress, houseAdFiles, writeHouseAd } from './tools/house-ad-files'
-import { houseAdPickHead, houseAdVariant } from './tools/house-ad-pick'
 import { outlineMarkerPatch } from './tools/outline-marker-patch'
 
 const require = createRequire(import.meta.url)
@@ -77,8 +71,7 @@ const COPYRIGHT_YEARS = COPYRIGHT_END_YEAR > COPYRIGHT_START_YEAR
   ? `${COPYRIGHT_START_YEAR}–${COPYRIGHT_END_YEAR}`
   : `${COPYRIGHT_START_YEAR}`
 
-type ShareImage = { readonly file: string; readonly width: number; readonly height: number; readonly alt: string }
-const SITE_SHARE_IMAGE: ShareImage = {
+const SHARE_IMAGE = {
   file: 'realtime-bpm-analyzer-share.png',
   width: 1280,
   height: 640,
@@ -87,8 +80,8 @@ const SITE_SHARE_IMAGE: ShareImage = {
 
 // https://vitepress.dev/reference/site-config
 /** What a page tells link previews and crawlers about itself. */
-function shareHead(url: string, title: string, description: string, image: ShareImage): HeadConfig[] {
-  const imageUrl = `${SITE_URL}/${image.file}`
+function shareHead(url: string, title: string, description: string): HeadConfig[] {
+  const imageUrl = `${SITE_URL}/${SHARE_IMAGE.file}`
   return [
     ['link', { rel: 'canonical', href: url }],
     ['meta', { property: 'og:url', content: url }],
@@ -97,32 +90,28 @@ function shareHead(url: string, title: string, description: string, image: Share
     ['meta', { name: 'twitter:title', content: title }],
     ['meta', { name: 'twitter:description', content: description }],
     ['meta', { property: 'og:image', content: imageUrl }],
-    ['meta', { property: 'og:image:width', content: String(image.width) }],
-    ['meta', { property: 'og:image:height', content: String(image.height) }],
-    ['meta', { property: 'og:image:alt', content: image.alt }],
+    ['meta', { property: 'og:image:width', content: String(SHARE_IMAGE.width) }],
+    ['meta', { property: 'og:image:height', content: String(SHARE_IMAGE.height) }],
+    ['meta', { property: 'og:image:alt', content: SHARE_IMAGE.alt }],
     ['meta', { name: 'twitter:image', content: imageUrl }],
-    ['meta', { name: 'twitter:image:alt', content: image.alt }],
+    ['meta', { name: 'twitter:image:alt', content: SHARE_IMAGE.alt }],
   ]
 }
-
-// The house ad's box, fixed for a review build, or drawn by each page load.
-const HOUSE_AD_VARIANT = houseAdVariant(process.env.HOUSE_AD_VARIANT)
 
 // Where HouseAd.vue imports the house ad's boxes from: fetched by each build with the ad on, never committed.
 const HOUSE_AD_FOLDER = fileURLToPath(new URL('./assets/house-ad/', import.meta.url))
 async function takeHouseAd(): Promise<void> {
   if (!HOUSE_AD_BOXES) throw new Error('House ad: switched on, but tools/house-ad-config.ts names no version of its boxes')
   const address = houseAdAddress(HOUSE_AD_BOXES.address, process.env.HOUSE_AD_TEST_ADDRESS)
-  writeHouseAd(await fetchHouseAd({ ...HOUSE_AD_BOXES, address }), HOUSE_AD_FOLDER, ['200x200', '300x250', 'wide-a', 'wide-b'])
+  writeHouseAd(await fetchHouseAd({ ...HOUSE_AD_BOXES, address }), HOUSE_AD_FOLDER, ['200x200', '300x250'])
 }
 
 export default defineConfig({
   title: "Realtime BPM Analyzer",
   titleTemplate: ":title | Realtime BPM Analyzer",
-  // The same words as SITE_DESCRIPTION, written out: home-frozen-text.test.ts pins them here.
-  description: "Realtime BPM detection library for the browser — file, microphone, and stream audio. AudioWorklet-native, zero dependencies, TypeScript-first. Includes a free online BPM tool.",
+  description: SITE_DESCRIPTION,
 
-  // Base URL - using root since deployed to www.realtime-bpm-analyzer.com
+  // Base URL - using root since deployed to doc.realtime-bpm-analyzer.com
   base: '/',
 
   // Clean URLs (remove .html extension)
@@ -134,43 +123,20 @@ export default defineConfig({
   // Sitemap generation
   sitemap: {
     hostname: SITE_URL,
-    // The pages the browser extension opens are for its users only and
-    // carry noindex, so they stay out of the sitemap too. The /extension/ page itself
-    // goes in once it is built (see srcExclude). A sitemap lists what should appear in
-    // results, so a noindex page has no place in it.
-    transformItems: (items) => items.filter((item) => !isUsersOnlyExtensionPage(item.url) && !isNoindexPage(item.url)),
+    // A sitemap lists what should appear in results, so a noindex page has no place in it.
+    transformItems: (items) => items.filter((item) => !isNoindexPage(item.url)),
   },
   
-  // The /extension/ page exists only once the extension has a store listing.
-  // Left out of the build, it has no route, no sitemap entry and no search entry.
-  srcExclude: excludedSources(STORE_URL),
-
   // Ignore dead links for pages we haven't created yet
   ignoreDeadLinks: [],
 
   // Pass-through to the underlying Vite build. We use `define` to bake the
   // build-time star count into the bundle so the GithubStarSupport component
   // can render it as a literal — no runtime fetch, no rate-limit risk.
-  // Switched off, the house ad's tags are taken out as the templates compile, so the pages are built as
-  // if they had none. A component that renders null leaves a `<!---->` in the HTML, and one that renders
-  // an empty text makes Vue hydrate its neighbour against the wrong element, which loses its listeners.
-  vue: {
-    template: {
-      compilerOptions: {
-        nodeTransforms: houseAdOn(HOUSE_AD_CONFIG)
-          ? []
-          : [(node, context) => {
-              if (node.type === 1 && node.tag === 'HouseAdSlot') context.removeNode()
-            }],
-      },
-    },
-  },
-
   vite: {
     plugins: [outlineMarkerPatch(), ...houseAdFiles(houseAdOn(HOUSE_AD_CONFIG), HOUSE_AD_FOLDER, takeHouseAd)],
     define: {
       __GITHUB_STAR_COUNT__: JSON.stringify(GITHUB_STAR_COUNT),
-      __HOUSE_AD_VARIANT__: JSON.stringify(houseAdOn(HOUSE_AD_CONFIG) ? HOUSE_AD_VARIANT : 'off'),
     },
     resolve: {
       alias: [
@@ -184,39 +150,22 @@ export default defineConfig({
         ...(houseAdOn(HOUSE_AD_CONFIG)
           ? []
           : [{
-              find: /^.*\/HouseAd(Slot)?\.vue$/,
+              find: /^.*\/HouseAd\.vue$/,
               replacement: fileURLToPath(new URL('./components/house-ad-off.ts', import.meta.url)),
             }]),
       ],
     },
   },
 
-  // Not in transformPageData's frontmatter.head: VitePress re-creates those tags on a route change, which
-  // would run the pick script a second time.
-  transformHead: ({ page, assets }) => {
-    const pathname = `/${page.replace(/\.md$/, '')}`
-    return [
-      ...houseAdFontPreload(HOUSE_AD_CONFIG, pathname, assets),
-      ...houseAdPickHead(HOUSE_AD_CONFIG, pathname, HOUSE_AD_VARIANT),
-    ]
-  },
-
-  // What goes live with the extension but can't be a page: public/ would publish the
-  // image while the switch is off, and llms.txt is a static file.
-  buildEnd({ outDir }) {
-    if (!STORE_URL) return
-    const assets = fileURLToPath(new URL('./assets/extension/', import.meta.url))
-    copyFileSync(join(assets, EXTENSION_SHARE_IMAGE.file), join(outDir, EXTENSION_SHARE_IMAGE.file))
-    const llms = join(outDir, 'llms.txt')
-    writeFileSync(llms, llmsWithExtension(readFileSync(llms, 'utf8')))
-  },
+  // The preload needs the build's asset list, which transformPageData doesn't have.
+  transformHead: ({ page, assets }) => houseAdFontPreload(HOUSE_AD_CONFIG, `/${page.replace(/\.md$/, '')}`, assets),
 
   // Per-page canonical + og:url + per-page og/twitter title/description.
   //
   // Canonical: GitHub Pages serves the same file at both `/foo.html` and
   // `/foo`, so without a canonical tag Google treats the two as duplicates
   // and demotes one ("Crawled, currently not indexed" in GSC). The canonical
-  // always points to the cleanUrls form on the apex host.
+  // always points to the cleanUrls form.
   //
   // OG/Twitter title + description: injected per-page from the page's own
   // frontmatter, falling back to the site-wide defaults below when a page
@@ -251,25 +200,7 @@ export default defineConfig({
 
     // Schema.org @graph, one <script> tag per page: see tools/site-schema.ts for what
     // goes where. Google reads @graph members independently.
-    const isHome = pageData.relativePath === 'index.md'
     const graph: object[] = siteGraph(pageData.relativePath)
-
-    // Tool pages (tap tempo, BPM to ms, metronome) describe themselves in
-    // frontmatter: `tool:` becomes their WebApplication and `faq:` their
-    // FAQPage. ToolFaq.vue renders the same `faq:` list on the page, which is
-    // what keeps the markup valid: Google requires the answers to be visible.
-    const tool = pageData.frontmatter.tool as { name: string; featureList: string[] } | undefined
-    const faq = pageData.frontmatter.faq as { q: string; a: string }[] | undefined
-    if (tool) {
-      graph.push({
-        ...SCHEMA_WEB_APPLICATION,
-        name: tool.name,
-        description: ogDesc,
-        url: canonical,
-        featureList: tool.featureList,
-      })
-    }
-    if (faq?.length) graph.push(toolFaqPage(faq))
 
     const isGuide = isGuidePage(pageData.relativePath)
     if (isGuide) {
@@ -282,17 +213,6 @@ export default defineConfig({
       }))
     }
 
-    if (STORE_URL && pageData.relativePath === 'extension/index.md') {
-      graph.push(extensionPageSchema(STORE_URL, canonical, ogDesc, EDGE_URL))
-    }
-    if (isHome) pageData.frontmatter.homeHero = extensionHomeHero(pageData.frontmatter.homeHero, STORE_URL)
-
-    // Emitted per page, not from `head:` below: crawlers use the first occurrence, so a
-    // global tag would pin every page to the site's image.
-    const shareImage = STORE_URL && pageData.relativePath === 'extension/index.md'
-      ? EXTENSION_SHARE_IMAGE
-      : SITE_SHARE_IMAGE
-
     pageData.frontmatter.head ??= []
     // A guide whose package isn't published yet stays unindexed (UNPUBLISHED_GUIDES in
     // tools/site-schema.ts, empty while every guide's package is published).
@@ -302,7 +222,7 @@ export default defineConfig({
     // Emitted per page, not from `head:` below: crawlers use the first occurrence.
     pageData.frontmatter.head.push(
       ['meta', { property: 'og:type', content: isGuide ? 'article' : 'website' }],
-      ...shareHead(canonical, ogTitle, ogDesc, shareImage),
+      ...shareHead(canonical, ogTitle, ogDesc),
     )
     // A page with nothing to describe gets no script, rather than an empty @graph.
     if (graph.length) {
@@ -338,16 +258,15 @@ export default defineConfig({
     // https://vitepress.dev/reference/default-theme-config
     logo: '/logo.svg',
     
-    // Built from data in tools/site-nav.ts, gated on the extension switch.
-    nav: siteNav(STORE_URL, pkg.version),
+    nav: siteNav(pkg.version),
 
     // VitePress's own 404 quotes a proverb and offers no way on.
     notFound: {
       title: 'Page not found',
-      quote: 'This address has no page, or the page has moved. The BPM finder and the free tools start from the home page.',
+      quote: 'This address has no page, or the page has moved. The guides, the API reference and the examples start from the front page.',
       // The link's accessible name: the visible text, so voice control finds it by what it says.
-      linkLabel: 'Back to the BPM finder',
-      linkText: 'Back to the BPM finder',
+      linkLabel: 'Back to the documentation',
+      linkText: 'Back to the documentation',
     },
 
     sidebar: {
@@ -425,7 +344,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'Released under the Apache License 2.0 · <a href="/website-privacy">Website privacy</a>',
+      message: `Released under the Apache License 2.0 · <a href="${TOOLS_URL}/website-privacy">Website privacy</a>`,
       copyright: `Copyright © ${COPYRIGHT_YEARS} <a href="https://david.lepaux.com">David Lepaux</a>`,
     },
 

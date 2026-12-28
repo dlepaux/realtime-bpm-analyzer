@@ -75,8 +75,6 @@ const EXPECTED: Record<string, Record<string, Record<string, string>>> = {
     // checkout, and configure-pages on pushes, which reads the Pages site (GET /repos/{owner}/{repo}/pages).
     // upload-pages-artifact is an artifact upload.
     docs: { contents: 'read', pages: 'read' },
-    // checkout. actions/cache uses the runner's own token.
-    markers: { contents: 'read' },
     // deploy-pages' README: pages to create the deployment, id-token to prove where it comes from.
     'docs-deploy': { 'pages': 'write', 'id-token': 'write' },
   },

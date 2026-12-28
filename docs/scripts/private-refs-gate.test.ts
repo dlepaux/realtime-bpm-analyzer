@@ -52,7 +52,6 @@ const LEFT_OUT = [
   'packages/cli/changelog.md',
   'packages/realtime-bpm-analyzer/benchmark/results/planted.md',
   'packages/realtime-bpm-analyzer/benchmark/heldout-log.md',
-  'docs/scripts/fixtures/overlay-view-snapshot.txt',
 ]
 
 interface Run { status: number | null, out: string }

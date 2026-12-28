@@ -21,7 +21,7 @@ The tempo is one number. Where each beat falls is a different task, which
 [Beat detection in the browser](/guide/beat-detection-web-audio) explains.
 
 Only want the BPM of the music around you, not code? The
-[tool on the home page](/) listens to the microphone in your browser.
+[free BPM finder](https://www.realtime-bpm-analyzer.com/) listens to the microphone in your browser.
 
 The pattern below uses `realtime-bpm-analyzer` and the AudioWorklet API
 to keep analysis off the main thread. It handles permissions and HTTPS,

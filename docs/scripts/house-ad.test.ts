@@ -135,11 +135,11 @@ test('every docs box holds a fixed size, its name, in CSS: reserved before anyth
   const css = read('../.vitepress/components/HouseAd.vue')
   for (const creative of HOUSE_AD_CREATIVES) {
     const [width, height] = creative.split('x')
-    const rule = new RegExp(`\\.house-ad\\.is-${creative} \\{[^}]*width: ${width}px;[^}]*height: ${height}px;`)
+    const rule = new RegExp(`\\.maker-box\\.is-${creative} \\{[^}]*width: ${width}px;[^}]*height: ${height}px;`)
     assert.match(css, rule, creative)
   }
   // In a column narrower than the box, at 320px, it reaches into both margins and not past the screen.
-  assert.match(css, /\.house-ad\.is-ad_inline \{[^}]*margin: 32px min\(0px, calc\(\(100% - 300px\) \/ 2\)\);/)
+  assert.match(css, /\.maker-box\.is-inline \{[^}]*margin: 32px min\(0px, calc\(\(100% - 300px\) \/ 2\)\);/)
   // In the prerendered HTML, never mounted after hydration: no ClientOnly, no onMounted gate.
   assert.doesNotMatch(css, /ClientOnly|onMounted/)
 })
@@ -156,9 +156,9 @@ test('a box keeps its fetched markup and gets only our link, marked as an ad\'s,
 })
 
 test('a page with a box preloads its font, from this site; no other page does, nor any page while off', () => {
-  const assets = ['/assets/inter-roman-latin.x.woff2', '/assets/archivo-ad.abc.woff2']
+  const assets = ['/assets/inter-roman-latin.x.woff2', '/assets/maker-font.abc.woff2']
   assert.deepEqual(houseAdFontPreload(ON, '/guide/cli', assets),
-    [['link', { rel: 'preload', href: '/assets/archivo-ad.abc.woff2', as: 'font', type: 'font/woff2', crossorigin: '' }]])
+    [['link', { rel: 'preload', href: '/assets/maker-font.abc.woff2', as: 'font', type: 'font/woff2', crossorigin: '' }]])
   assert.deepEqual(houseAdFontPreload(ON, '/index', assets), [])
   assert.deepEqual(houseAdFontPreload({ ...ON, enabled: false }, '/guide/cli', assets), [])
 })
@@ -178,23 +178,21 @@ test('switched off, the layout passes the theme no house ad slot at all', () => 
 })
 
 test('the built pages: off, none carries a box; on, the docs pages do and the front page does not', () => {
-  const box = '<aside class="house-ad is-ad_aside is-200x200"><a href="https://example.invalid/?utm_medium=house_ad">x</a></aside>'
-  const preload = '<link rel="preload" href="/assets/archivo-ad.abc.woff2" as="font">'
+  const box = '<aside class="maker-box is-200x200 is-aside"><a href="https://example.invalid/?utm_medium=house_ad">x</a></aside>'
+  const preload = '<link rel="preload" href="/assets/maker-font.abc.woff2" as="font">'
   const font = `<link rel="preload stylesheet" href="/assets/style.css" as="style">${preload}`
   const site: Record<string, string> = {
     'index.html': '<main>front page</main>',
     'guide/cli.html': `${font}<main>${box}</main>`,
-    'assets/app.js': 'class:"house-ad"',
-    'assets/style.css': '@font-face{src:url(/assets/archivo-ad.abc.woff2)}',
-    'assets/archivo-ad.OFL.txt': 'licence',
+    'assets/app.js': 'class:"maker-box"',
+    'assets/style.css': '@font-face{src:url(/assets/maker-font.abc.woff2)}',
+    'assets/maker-font.OFL.txt': 'licence',
   }
   const output = (pages: Record<string, string>, on: boolean) =>
     houseAdProblems({ on, paths: Object.keys(pages), read: (path) => pages[path] ?? '' })
   const off = 'carries a house ad while it is switched off'
   // The event names, with an underscore, stay in the catalogue whatever the switch says.
   assert.deepEqual(output({ 'index.html': '<main>front page</main>', 'guide/cli.html': '<main>guide</main>', 'assets/app.js': '"house_ad_view"' }, false), [])
-  // contributing.md names this check, in prose.
-  assert.deepEqual(output({ 'index.html': '', 'assets/contributing.md.js': '<code>npm run verify:house-ad</code>' }, false), [])
   assert.deepEqual(output(site, true), [])
   assert.deepEqual(output(site, false), [`guide/cli.html: ${off}`, `assets/app.js: ${off}`])
   assert.deepEqual(output({ ...site, 'index.html': font + box }, true), ['index.html: carries a house ad, but is not a page that shows one'])
@@ -203,13 +201,45 @@ test('the built pages: off, none carries a box; on, the docs pages do and the fr
   assert.deepEqual(output({ ...site, 'privacy.html': preload }, true), ["privacy.html: preloads the house ad's font, but carries no box"])
   // A page without the box's stylesheet, one whose font would come from another host, and no licence.
   assert.deepEqual(output({ ...site, 'guide/cli.html': `${preload}${box}` }, true), ['guide/cli.html: carries a house ad, but not its stylesheet'])
-  assert.deepEqual(output({ 'guide/cli.html': site['guide/cli.html']!, 'assets/style.css': 'url(https://other.invalid/assets/archivo-ad.abc.woff2)' }, true),
+  assert.deepEqual(output({ 'guide/cli.html': site['guide/cli.html']!, 'assets/style.css': 'url(https://other.invalid/assets/maker-font.abc.woff2)' }, true),
     ['guide/cli.html: carries a house ad, but not its stylesheet', "the licence of the house ad's font is not in the build"])
-  assert.deepEqual(output({ 'index.html': '', 'assets/style.css': '.house-ad.is-200x200{}', 'assets/archivo-ad.abc.woff2': '' }, false),
-    [`assets/style.css: ${off}`, `assets/archivo-ad.abc.woff2: ${off}`])
+  assert.deepEqual(output({ 'index.html': '', 'assets/style.css': '.maker-box.is-200x200{}', 'assets/maker-font.abc.woff2': '' }, false),
+    [`assets/style.css: ${off}`, `assets/maker-font.abc.woff2: ${off}`])
   // One page that lost its box, beside one that has it. A runnable example is no page of the docs' theme.
   assert.deepEqual(output({ ...site, 'guide/mcp.html': '<main>guide</main>', 'examples/01-vanilla-basic/index.html': '<main>demo</main>' }, true),
     ['guide/mcp.html: switched on, yet it carries no house ad'])
+})
+
+test('the built box: no class, id or served file is named after an ad, but for its pinned markup\'s own class', () => {
+  const box = (attributes: string, tag = 'aside') =>
+    `<${tag} ${attributes}><a class="tsl-ad" href="https://example.invalid/?utm_medium=house_ad">x</a></${tag}>`
+  // As on a docs page, two boxes: the one under test comes second, and the page's own names are not the box's.
+  const page = (second: string) => '<link rel="preload stylesheet" href="/assets/style.css"><link rel="preload" href="/assets/maker-font.abc.woff2">'
+    + `<aside class="sidebar"><i id="an-ad">x</i></aside>${box('class="maker-box"')}${second}`
+  const output = (attributes: string, files: readonly string[] = [], tag = 'aside') => {
+    const site: Record<string, string> = {
+      'guide/cli.html': page(box(attributes, tag)),
+      'assets/style.css': '@font-face{src:url(/assets/maker-font.abc.woff2)}',
+      'assets/maker-font.OFL.txt': 'licence',
+      ...Object.fromEntries(files.map((file) => [file, ''])),
+    }
+    return houseAdProblems({ on: true, paths: Object.keys(site), read: (path) => site[path] ?? '' })
+  }
+  assert.deepEqual(output('class="maker-box is-200x200 is-aside"'), [])
+  for (const name of ['house-ad', 'is-ad_aside', 'is-ad_inline', 'houseAd', 'ads']) {
+    assert.deepEqual(output(`class="maker-box ${name}"`), [`guide/cli.html: names its box after an ad: ${name}`])
+    assert.deepEqual(output(`id="${name}" class="maker-box"`), [`guide/cli.html: names its box after an ad: ${name}`])
+  }
+  assert.deepEqual(output('\nclass="house-ad"'), ['guide/cli.html: names its box after an ad: house-ad'])
+  for (const file of ['assets/archivo-ad.B1c2D3e4.woff2', 'assets/archivo-ad.OFL.txt', 'assets/chunks/HouseAd.B1c2D3e4.js']) {
+    assert.deepEqual(output('class="maker-box"', [file]), [`${file}: a served file named after an ad`])
+  }
+  // A hash can spell anything, a longer word is no ad, and a page or an example has a name of its own.
+  assert.deepEqual(output('class="maker-box shadow"', [
+    'assets/app.x-ad_-Ad.js', 'assets/loadAudio.B1c2D3e4.js', 'assets/guide_ad-hoc.md.B1c2D3e4.lean.js', 'examples/01-vanilla-basic/assets/index-b92f0jAd.js',
+  ]), [])
+  // A box the check can't read is a problem, not a pass.
+  assert.deepEqual(output('class="maker-box"', [], 'div'), ['guide/cli.html: carries a house ad, but not in an <aside> whose names can be read'])
 })
 
 test('a middle click counts as a click, a right click does not, and the box wires the rule', () => {

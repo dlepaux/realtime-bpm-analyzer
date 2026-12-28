@@ -17,8 +17,10 @@ export type HouseAdBoxes = { readonly address: string; readonly sha256: string }
 const LIST = 'sha256sums.txt'
 const MARKUP = 'boxes.json'
 const LICENCE = 'OFL.txt'
-/** What the site serves as it comes. The stylesheet loads the font from beside itself. */
-const SERVED = ['house-ad.css', 'archivo-ad.woff2', LICENCE]
+const STYLES = 'house-ad.css'
+const FONT = 'archivo-ad.woff2'
+/** The font's name here, and so in its served address, neutral like the box's classes. */
+const FONT_HERE = 'maker-font.woff2'
 /** For the whole version, not each file. */
 const TIMEOUT_MS = 20_000
 /**
@@ -98,7 +100,14 @@ export function writeHouseAd(files: ReadonlyMap<string, Uint8Array>, folder: str
     if (typeof html !== 'string') throw new Error(`House ad: ${MARKUP} holds no box named ${box}`)
     return [`${box}.html`, html] as const
   })
-  const served = SERVED.map((name) => [name, file(name)] as const)
+  // The stylesheet loads the font from beside itself, so it names it as this folder does.
+  const styles = new TextDecoder().decode(file(STYLES))
+  if (!styles.includes(`./${FONT}`)) throw new Error(`House ad: ${STYLES} doesn't load ./${FONT}`)
+  const served = [
+    [STYLES, styles.replaceAll(`./${FONT}`, `./${FONT_HERE}`)],
+    [FONT_HERE, file(FONT)],
+    [LICENCE, file(LICENCE)],
+  ] as const
   // Emptied first, so that no file of another version stays behind.
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
@@ -136,7 +145,7 @@ export function houseAdFiles(on: boolean, folder: string, take: () => Promise<vo
     buildStart: (): Promise<void> => (taken ??= take()),
     generateBundle(this: BundleContext): void {
       if (this.environment.name !== 'client') return
-      this.emitFile({ type: 'asset', fileName: `assets/archivo-ad.${LICENCE}`, source: readFileSync(join(folder, LICENCE)) })
+      this.emitFile({ type: 'asset', fileName: `assets/maker-font.${LICENCE}`, source: readFileSync(join(folder, LICENCE)) })
     },
   }]
 }

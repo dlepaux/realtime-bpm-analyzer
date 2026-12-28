@@ -7,7 +7,8 @@
 // when the box is first half on screen; the click event on each click, the middle button's
 // included. Both carry the box's closed-set names, never the address. The box is the
 // product's own markup, which the build fetched and checked (tools/house-ad-files.ts), with only its link
-// rewritten and marked as an ad's.
+// rewritten and marked as an ad's. Its classes and the files served for it have
+// neutral names (scripts/house-ad-output.ts holds them to it).
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import { useAnalytics } from '../composables/useAnalytics'
@@ -20,8 +21,8 @@ import '../assets/house-ad/house-ad.css'
 
 const props = defineProps<{ placement: HouseAdPlacement }>()
 const BOX = {
-  ad_aside: { creative: '200x200', markup: box200x200 },
-  ad_inline: { creative: '300x250', markup: box300x250 },
+  ad_aside: { creative: '200x200', place: 'is-aside', markup: box200x200 },
+  ad_inline: { creative: '300x250', place: 'is-inline', markup: box300x250 },
 } as const
 
 const route = useRoute()
@@ -54,8 +55,8 @@ onUnmounted(() => stop())
   <aside
     v-if="ad"
     ref="box"
-    class="house-ad"
-    :class="[`is-${ad.creative}`, `is-${ad.placement}`]"
+    class="maker-box"
+    :class="[`is-${ad.creative}`, BOX[placement].place]"
     aria-label="From the maker of this site"
     @click="params && track('house_ad_click', params)"
     @auxclick="(event: MouseEvent) => houseAdAuxClickCounts(event.button) && params && track('house_ad_click', params)"
@@ -68,21 +69,21 @@ onUnmounted(() => stop())
 /* Where the boxes sit; their own look is the fetched stylesheet. The size is held here too, so the
    space never depends on what is in the box. scripts/house-ad.test.ts holds each creative's width
    and height to its name. */
-.house-ad.is-200x200 {
+.maker-box.is-200x200 {
   width: 200px;
   height: 200px;
 }
 
-.house-ad.is-300x250 {
+.maker-box.is-300x250 {
   width: 300px;
   height: 250px;
 }
 
-.house-ad.is-ad_aside {
+.maker-box.is-aside {
   margin-bottom: 24px;
 }
 
-.house-ad.is-ad_inline {
+.maker-box.is-inline {
   /* On a phone under 348px the text column is narrower than the box, whose drawing has one fixed width.
      It then reaches equally into both page margins, instead of past the screen's edge. */
   margin: 32px min(0px, calc((100% - 300px) / 2));
@@ -90,7 +91,7 @@ onUnmounted(() => stop())
 
 /* The aside's box takes over where the theme shows the aside. */
 @media (min-width: 1280px) {
-  .house-ad.is-ad_inline {
+  .maker-box.is-inline {
     display: none;
   }
 }

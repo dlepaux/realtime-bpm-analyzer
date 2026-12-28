@@ -64,3 +64,5 @@ Then ask, for example: "What's the BPM of ~/Music/set/track.mp3?" or "Sort the t
 Documentation: [realtime-bpm-analyzer.com/guide/mcp](https://www.realtime-bpm-analyzer.com/guide/mcp).
 The command-line tool with the same engine is
 [`realtime-bpm-analyzer-cli`](https://www.npmjs.com/package/realtime-bpm-analyzer-cli).
+
+Need musical key too? [Tessarel](https://tessarel.io/?utm_source=npm&utm_medium=dev_channel&utm_campaign=tessarel_waitlist&utm_content=mcp) is a key detection SDK from the same maker, licensed for closed-source commercial products.

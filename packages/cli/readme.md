@@ -80,6 +80,8 @@ range, since the calibration ran only on the default one. Also `null` for a `pea
 quiet or bass-light file, whose beats the engine found only relative to the file's own level: the
 calibration never saw one, and such a file may hold no beat at all.
 
+Need musical key too? [Tessarel](https://tessarel.io/?utm_source=npm&utm_medium=dev_channel&utm_campaign=tessarel_waitlist&utm_content=cli) is a key detection SDK from the same maker, licensed for closed-source commercial products.
+
 ## Licence
 
 Apache-2.0. The FLAC, Vorbis and Opus decoders depend on `codec-parser`

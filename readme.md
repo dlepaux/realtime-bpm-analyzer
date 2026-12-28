@@ -176,6 +176,8 @@ See the [MCP guide](https://www.realtime-bpm-analyzer.com/guide/mcp) for Claude 
 - **Microphone Input** - Real-time analysis from live audio
 - **DJ Applications** - Beat matching and tempo detection
 
+Need musical key too? [Tessarel](https://tessarel.io/?utm_source=github&utm_medium=dev_channel&utm_campaign=tessarel_waitlist&utm_content=readme) is a key detection SDK from the same maker, licensed for closed-source commercial products.
+
 ## Running Examples Locally
 
 From a clean clone, at the repository root:

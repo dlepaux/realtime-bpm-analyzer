@@ -67,7 +67,7 @@
   },
   "scripts": {
     "build": "bash bin/build/library.sh",
-    "prepack": "cp ../../readme.md ../../license.md .",
+    "prepack": "node ../../bin/npm-readme.mjs ../../readme.md readme.md && cp ../../license.md .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit --declaration false -p tsconfig.json",

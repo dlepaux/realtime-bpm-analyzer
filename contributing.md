@@ -44,7 +44,7 @@ The CLI and the MCP server are published, so they depend on the library (and the
 
 The CLI reads the library's types from its built `dist/`, and the MCP server reads the CLI's the same way, so run `npm run build` before `npm run lint` or the CLI's and MCP server's tests in a fresh clone.
 
-The readme, the licence and this file live once, at the root. The library's `prepack` script copies `readme.md` and `license.md` into the package for npm; `.gitignore` keeps those copies out of git, so never commit copies inside `packages/`.
+The readme, the licence and this file live once, at the root. The library's `prepack` script copies `readme.md` and `license.md` into the package for npm, the readme's Tessarel link tagged as npm's (`bin/npm-readme.mjs`); `.gitignore` keeps those copies out of git, so never commit copies inside `packages/`.
 
 ## Testing
 

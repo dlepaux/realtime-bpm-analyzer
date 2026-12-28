@@ -180,6 +180,8 @@ Now that you have the basics, check out practical examples:
 - [React Integration](/examples/react) - React hooks and patterns
 - [Vue Integration](/examples/vue) - Vue 3 Composition API patterns
 
+Need musical key too? [Tessarel](https://tessarel.io/?utm_source=realtime-bpm-analyzer.com&utm_medium=dev_channel&utm_campaign=tessarel_waitlist&utm_content=docs) is a key detection SDK from the same maker, licensed for closed-source commercial products.
+
 ::: tip Pro Tip
 Always create the `AudioContext` in response to a user action (like a button click) to avoid browser autoplay restrictions.
 :::

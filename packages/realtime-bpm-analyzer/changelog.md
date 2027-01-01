@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.2](https://github.com/dlepaux/realtime-bpm-analyzer/compare/v6.3.1...v6.3.2) (2027-01-01)
+
+
+### Documentation
+
+* say on the npm pages of the library, the CLI and the MCP server where key detection is ([#508](https://github.com/dlepaux/realtime-bpm-analyzer/issues/508)) ([af5533f](https://github.com/dlepaux/realtime-bpm-analyzer/commit/af5533f01468fd25452e5fc526a95b97d544f1e1))
+
 ## [6.3.1](https://github.com/dlepaux/realtime-bpm-analyzer/compare/v6.3.0...v6.3.1) (2026-11-26)
 
 

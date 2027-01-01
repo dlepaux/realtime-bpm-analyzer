@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.6](https://github.com/dlepaux/realtime-bpm-analyzer/compare/cli-v0.1.5...cli-v0.1.6) (2027-01-01)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * realtime-bpm-analyzer bumped from ^6.3.1 to ^6.3.2
+
 ## [0.1.5](https://github.com/dlepaux/realtime-bpm-analyzer/compare/cli-v0.1.4...cli-v0.1.5) (2026-11-26)
 
 

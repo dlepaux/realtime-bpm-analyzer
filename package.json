@@ -10,7 +10,7 @@
   ],
   "overrides": {
     "serialize-javascript": "^7.1.4",
-    "ip-address": "^10.7.6",
+    "ip-address": "^10.7.8",
     "qs": "^6.17.1",
     "esbuild": "^0.28.2",
     "postcss": "^8.5.33",

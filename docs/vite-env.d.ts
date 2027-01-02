@@ -30,9 +30,3 @@ declare module '*.css' {
 // start. It is `null` when the GitHub API call failed (rate limit, offline CI,
 // network blip) — components MUST handle the null case and degrade gracefully.
 declare const __GITHUB_STAR_COUNT__: number | null
-
-// A house ad box's fetched markup as a string (HouseAd.vue).
-declare module '*.html?raw' {
-  const html: string
-  export default html
-}

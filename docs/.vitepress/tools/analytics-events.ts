@@ -9,7 +9,7 @@
 // Pure data: it imports other pure tool modules for their value lists, never Vue, so node --test
 // reads it as it is.
 
-import { HOUSE_AD_CREATIVES, HOUSE_AD_PAGE_GROUPS, HOUSE_AD_PLACEMENTS } from './house-ad.ts'
+import { TESSAREL_GROUPS, TESSAREL_PLACEMENT, TESSAREL_VERSION } from './tessarel.ts'
 
 /** Sent in place of a value the catalogue doesn't list, so the drift shows in reports. */
 export const INVALID = 'invalid'
@@ -18,12 +18,12 @@ export const INVALID = 'invalid'
 export const PARAMS = {
   /** The GitHub star button's layout. */
   variant: ['inline', 'block'],
-  /** Where on the page the button or the box sits. */
-  placement: ['getting_started_end', ...HOUSE_AD_PLACEMENTS],
-  /** The group of pages a box sits on, by name, such as the guides: never the address. */
-  page_group: HOUSE_AD_PAGE_GROUPS,
-  /** The box's format, which is also its copy's: one creative per format. */
-  creative: HOUSE_AD_CREATIVES,
+  /** Where on the page the button or the words about Tessarel sit. */
+  placement: ['getting_started_end', TESSAREL_PLACEMENT],
+  /** The group of pages the words about Tessarel are on, by name, such as the guides: never the address. */
+  page_group: TESSAREL_GROUPS,
+  /** Which of Tessarel's pages the link leads to, by name. */
+  page_version: [TESSAREL_VERSION],
 } as const satisfies Record<string, readonly string[]>
 
 export type ParamName = keyof typeof PARAMS
@@ -32,10 +32,10 @@ export type ParamName = keyof typeof PARAMS
 export const EVENTS = {
   /** Each click on the GitHub star button. */
   github_star_clicked: ['variant', 'placement'],
-  /** At most once per box per page view, the first time it is at least half on screen. */
-  house_ad_view: ['placement', 'page_group', 'creative'],
-  /** Each click on a box. */
-  house_ad_click: ['placement', 'page_group', 'creative'],
+  /** At most once per page view, the first time the words about Tessarel are at least half on screen. */
+  bpm_tessarel_seen: ['placement', 'page_group', 'page_version'],
+  /** Each click on their link. */
+  bpm_tessarel_clicked: ['placement', 'page_group', 'page_version'],
 } as const satisfies Record<string, readonly ParamName[]>
 
 export type EventName = keyof typeof EVENTS

@@ -22,8 +22,6 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import puppeteer, { type Browser, type HTTPRequest, type Page } from 'puppeteer'
 import { EVENTS } from '../.vitepress/tools/analytics-events.ts'
-import { HOUSE_AD_CONFIG } from '../.vitepress/tools/house-ad-config.ts'
-import { houseAdOn } from '../.vitepress/tools/house-ad.ts'
 import { GTAG_SRC } from '../.vitepress/tools/analytics-loader.ts'
 import { PRODUCTION_HOST, SITE_URL } from '../.vitepress/tools/site-url.ts'
 
@@ -41,8 +39,6 @@ type Hit = { readonly name: string; readonly location: string; readonly title: s
 
 const hits: Hit[] = []
 const blocked: string[] = []
-/** Requests for the house ad's destination, answered with a stub page so a click into it completes. */
-const adRequests: string[] = []
 const pageErrors: string[] = []
 let browser: Browser
 let page: Page
@@ -77,11 +73,6 @@ async function route(request: HTTPRequest): Promise<void> {
   const url = request.url()
   if (new URL(url).hostname === PRODUCTION_HOST) return serveLocally(request).catch(() => request.abort())
   if (url.startsWith(GTAG_SRC)) return request.continue()
-  if (HOUSE_AD_CONFIG.destination && new URL(url).origin === new URL(HOUSE_AD_CONFIG.destination).origin) {
-    // The page only: Chrome also asks it for a favicon.
-    if (request.isNavigationRequest()) adRequests.push(url)
-    return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Product stub</title>' })
-  }
   // A beacon's body can be missing from postData(); fetchPostData() reads it back from the browser.
   if (COLLECT.test(url)) {
     hits.push(...parseHits(url, request.postData() ?? (await request.fetchPostData().catch(() => undefined))))
@@ -204,60 +195,51 @@ test('a click on the star button carries exactly its own params', async () => {
   assert.deepEqual(eventsNamed('github_star_clicked').map((hit) => hit.params), [{ variant: 'block', placement: 'getting_started_end' }])
 })
 
-// Off, verify-house-ad.ts holds that no page has a box.
-const HOUSE_AD_OFF = !houseAdOn(HOUSE_AD_CONFIG) && 'the house ad is switched off'
-// From 1280px the theme shows the aside; below it the box sits in the page's flow, under the first screen.
-const DESKTOP = { width: 1280, height: 800 }
-const DEFAULT_VIEWPORT = { width: 800, height: 600 }
+/** What the words about Tessarel sent since the mark: the event, the page it was on and its own params. */
+const tessarelHits = (mark: number) => hits.slice(mark)
+  .filter((hit) => hit.name.startsWith('bpm_tessarel_'))
+  .map((hit) => [hit.name, new URL(hit.location).pathname, hit.params])
+const tessarelParamsOf = (group: string) => ({ placement: 'tessarel_top', page_group: group, page_version: 'music_apps_a' })
+const showTessarel = () => page.$eval('.tessarel-note', (note) => note.scrollIntoView({ block: 'center' }))
 
-/**
- * A page's own hits since the mark, told by the address each carries: one that the page before sent as
- * it unloaded can arrive after the mark.
- */
-type Visit = { readonly path: string; readonly mark: number }
-const hitsOf = ({ path, mark }: Visit) => hits.slice(mark).filter((hit) => new URL(hit.location).pathname === path)
-const adHits = (visit: Visit) => hitsOf(visit)
-  .filter((hit) => hit.name.startsWith('house_ad_'))
-  .map((hit) => [hit.name, hit.params])
+test('the words about Tessarel are seen once per page view, the next page inside the site included', async () => {
+  const mark = hits.length
+  await pageViewsOfVisit('/guide/cli')
+  await showTessarel()
+  await waitFor('bpm_tessarel_seen', () => tessarelHits(mark).length >= 1)
+  // Away and back: the first sighting was the only one, as the last line of this test holds.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await showTessarel()
 
-async function openFresh(path: string): Promise<Visit> {
-  const visit = { path, mark: hits.length }
-  await page.goto(`${SITE_URL}${path}`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
-  await waitFor(`the page_view of ${path}`, () => hitsOf(visit).some((hit) => hit.name === 'page_view'))
-  return visit
-}
-
-// The click leaves the page in the same tab, so its hit has to go out as the page unloads.
-test('the box beside a guide is seen once, on load, and its click goes out as the page leaves', { skip: HOUSE_AD_OFF }, async () => {
-  // Off the page before: the wider window would show it its own box beside the guide.
-  await page.goto('about:blank')
-  await page.setViewport(DESKTOP)
-  try {
-    const visit = await openFresh('/guide/cli')
-    const params = { placement: 'ad_aside', page_group: 'cli', creative: '200x200' }
-    await waitFor('the view of the box', () => adHits(visit).length >= 1)
-    assert.deepEqual(adHits(visit), [['house_ad_view', params]])
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.maker-box.is-aside a')])
-    await waitFor('house_ad_click', () => adHits(visit).length >= 2)
-    // Each hit carries exactly its own params.
-    assert.deepEqual(adHits(visit), [['house_ad_view', params], ['house_ad_click', params]])
-    assert.deepEqual(adRequests.map((url) => new URL(url).searchParams.get('utm_content')), ['cli-ad_aside-200x200'])
-  } finally {
-    await page.setViewport(DEFAULT_VIEWPORT)
-  }
+  // The router swaps the page without a load, so the next page's words have to count by themselves.
+  await page.click('.pager-link.next[href="/guide/mcp"]')
+  await page.waitForFunction(() => document.querySelector('.tessarel-note a')?.getAttribute('href')?.includes('utm_content=mcp-'))
+  await showTessarel()
+  await waitFor('bpm_tessarel_seen on the next page', () => tessarelHits(mark).length >= 2)
+  assert.deepEqual(tessarelHits(mark), [
+    ['bpm_tessarel_seen', '/guide/cli', tessarelParamsOf('cli')],
+    ['bpm_tessarel_seen', '/guide/mcp', tessarelParamsOf('mcp')],
+  ])
 })
 
-test('the box in a page\'s flow is seen only once a scroll brings it in, and counted once', { skip: HOUSE_AD_OFF }, async () => {
-  const visit = await openFresh('/guide/node')
-  assert.deepEqual(adHits(visit), [], 'seen before it was on screen')
-  const scrollToBox = () => page.$eval('.maker-box.is-inline', (box) => box.scrollIntoView({ block: 'center' }))
-  await scrollToBox()
-  await waitFor('the view of the box', () => adHits(visit).length >= 1)
-  // Away and back: the first sighting was the only one.
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await scrollToBox()
-  await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
-  assert.deepEqual(adHits(visit), [['house_ad_view', { placement: 'ad_inline', page_group: 'guide', creative: '300x250' }]])
+test('a click and a middle click on the link about Tessarel count once each, and a right click does not', async () => {
+  await pageViewsOfVisit('/guide/cli')
+  await showTessarel()
+  // The link opens another site in a new tab, which this test must not do.
+  await page.$eval('.tessarel-note a', (link) => {
+    for (const type of ['click', 'auxclick', 'contextmenu']) link.addEventListener(type, (event) => event.preventDefault())
+  })
+  const clicked = ['bpm_tessarel_clicked', '/guide/cli', tessarelParamsOf('cli')]
+  const mark = hits.length
+  const clicks = () => tessarelHits(mark).filter(([name]) => name === 'bpm_tessarel_clicked')
+  // The right click first: had it counted, its hit would be there with the middle click's.
+  await page.click('.tessarel-note a', { button: 'right' })
+  await page.click('.tessarel-note a', { button: 'middle' })
+  await waitFor('the middle click', () => clicks().length >= 1)
+  assert.deepEqual(clicks(), [clicked])
+  await page.click('.tessarel-note a')
+  await waitFor('the click', () => clicks().length >= 2)
+  assert.deepEqual(clicks(), [clicked, clicked])
 })
 
 // What GA4 and its enhanced measurement send by themselves, with params of their own.

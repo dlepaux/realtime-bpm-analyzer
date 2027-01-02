@@ -45,10 +45,10 @@ const files = sourceFiles(DOCS)
 const calls = files.flatMap(callsIn)
 
 test('the scan sees the site\'s components and pages', () => {
-  assert.ok(files.some((file) => file.endsWith('HouseAd.vue')))
+  assert.ok(files.some((file) => file.endsWith('TessarelNote.vue')))
   assert.ok(files.some((file) => file.endsWith('index.md')))
-  // The star button's click, and the box's view, click and middle click.
-  assert.ok(calls.length >= 4, `${calls.length} calls found`)
+  // The star button's click, and the Tessarel note's sighting and click.
+  assert.ok(calls.length >= 3, `${calls.length} calls found`)
 })
 
 test('every track() call names its event with a literal from the catalogue', () => {

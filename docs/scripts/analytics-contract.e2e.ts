@@ -242,6 +242,24 @@ test('a click and a middle click on the link about Tessarel count once each, and
   assert.deepEqual(clicks(), [clicked, clicked])
 })
 
+// Nothing to do with analytics: it is here because this is the one test with a browser on the built site.
+test('on a phone with large text, the words about Tessarel hold their link, and the page does not scroll sideways', async () => {
+  const usual = page.viewport()
+  await page.setViewport({ width: 360, height: 800 })
+  try {
+    await page.goto(`${SITE_URL}/guide/cli`, { waitUntil: 'load', timeout: NAVIGATION_TIMEOUT_MS })
+    await page.addStyleTag({ content: 'html { font-size: 32px }' })
+    const { panel, link, pageWidth } = await page.$eval('.tessarel-note', (note) => {
+      const sides = (element: Element) => { const { left, right } = element.getBoundingClientRect(); return { left, right } }
+      return { panel: sides(note), link: sides(note.querySelector('a')!), pageWidth: document.documentElement.scrollWidth }
+    })
+    assert.ok(link.left >= panel.left && link.right <= panel.right, JSON.stringify({ panel, link }))
+    assert.equal(pageWidth, 360)
+  } finally {
+    await page.setViewport(usual)
+  }
+})
+
 // What GA4 and its enhanced measurement send by themselves, with params of their own.
 const COLLECTED_BY_GA = new Set(['page_view', 'user_engagement', 'scroll', 'click', 'file_download', 'form_start', 'form_submit', 'view_search_results'])
 

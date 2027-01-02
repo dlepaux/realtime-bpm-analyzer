@@ -57,12 +57,14 @@ const clicked = () => track('bpm_tessarel_clicked', tessarelParams(props.group))
   --note-button-text: var(--vp-c-brand-3);
 }
 
-/* On a phone, the sentence over the key and the button. */
+/* On a phone, the sentence over the key and the button, which takes a row of its own where large text leaves no room
+   for both. A wider gap would part them at the usual size on a 320px screen. */
 .tessarel-note {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
   padding: 0.75rem 1rem;
   border-radius: 16px;
   background: var(--note-bg);
@@ -78,8 +80,8 @@ const clicked = () => track('bpm_tessarel_clicked', tessarelParams(props.group))
 }
 
 .words {
-  grid-row: 1;
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+  order: -1;
   font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.3;
@@ -94,14 +96,14 @@ const clicked = () => track('bpm_tessarel_clicked', tessarelParams(props.group))
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: 0 1.25rem;
+  padding: 0.25rem 1.25rem;
   border-radius: 999px;
   background: var(--note-button-bg);
   color: var(--note-button-text);
   font-size: 1rem;
   font-weight: 700;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
 }
 
 .tessarel-note a:hover {
@@ -117,6 +119,7 @@ const clicked = () => track('bpm_tessarel_clicked', tessarelParams(props.group))
 /* With more room, one row: the key, the words, the button. */
 @media (min-width: 640px) {
   .tessarel-note {
+    display: grid;
     grid-template-columns: auto 1fr auto;
     column-gap: 1.25rem;
     min-height: 5.1875rem;
@@ -125,8 +128,7 @@ const clicked = () => track('bpm_tessarel_clicked', tessarelParams(props.group))
   }
 
   .words {
-    grid-row: auto;
-    grid-column: auto;
+    order: 0;
     font-size: 1rem;
     line-height: 1.25;
   }

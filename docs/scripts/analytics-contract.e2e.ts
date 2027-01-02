@@ -199,7 +199,7 @@ test('a click on the star button carries exactly its own params', async () => {
 const tessarelHits = (mark: number) => hits.slice(mark)
   .filter((hit) => hit.name.startsWith('bpm_tessarel_'))
   .map((hit) => [hit.name, new URL(hit.location).pathname, hit.params])
-const tessarelParamsOf = (group: string) => ({ placement: 'tessarel_top', page_group: group, page_version: 'music_apps_a' })
+const tessarelParamsOf = (group: string) => ({ placement: 'tessarel_top', page_group: group, page_version: 'music_apps_a_blue' })
 const showTessarel = () => page.$eval('.tessarel-note', (note) => note.scrollIntoView({ block: 'center' }))
 
 test('the words about Tessarel are seen once per page view, the next page inside the site included', async () => {

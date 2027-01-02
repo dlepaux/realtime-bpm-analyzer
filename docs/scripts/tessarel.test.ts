@@ -38,7 +38,7 @@ test('a reference page says it before its first section, or last when it has non
 test('the link leads to the music apps page with the tags its reports read', () => {
   assert.equal(
     tessarelLink('cli'),
-    'https://tessarel.io/music-apps?utm_source=realtime-bpm-analyzer.com&utm_medium=referral&utm_campaign=tessarel_waitlist&utm_content=cli-top-music_apps_a',
+    'https://tessarel.io/music-apps?utm_source=realtime-bpm-analyzer.com&utm_medium=referral&utm_campaign=tessarel_waitlist&utm_content=cli-top-music_apps_a_blue',
   )
 })
 

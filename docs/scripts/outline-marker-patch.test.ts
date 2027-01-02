@@ -70,7 +70,7 @@ test('on the page, the marker still shows by the current heading and hides witho
 })
 
 test('the site is built with the patch, and fails once VitePress changes the lines or moves the module', () => {
-  assert.match(readFileSync(new URL('../.vitepress/config.ts', import.meta.url), 'utf8'), /plugins: \[outlineMarkerPatch\(\), /)
+  assert.match(readFileSync(new URL('../.vitepress/config.ts', import.meta.url), 'utf8'), /plugins: \[outlineMarkerPatch\(\)[,\]]/)
 
   const context = { environment: { name: 'client' } }
   const plugin = outlineMarkerPatch()

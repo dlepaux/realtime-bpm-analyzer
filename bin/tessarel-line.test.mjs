@@ -18,7 +18,7 @@ import {TESSAREL_LINE, load} from '../packages/realtime-bpm-analyzer/typedoc-tes
 // The approved copy, as a reader sees it: a new wording changes here and on every surface at once.
 const COPY = 'Need musical key too? Tessarel is a key detection SDK from the same maker, licensed for closed-source commercial products.';
 const DESTINATION = 'https://tessarel.io/';
-// The house ad's scheme, with the developer channel as its medium.
+// The same on every surface: the developer channel as the medium, and the campaign the site's own links carry.
 const TAGS = {utm_medium: 'dev_channel', utm_campaign: 'tessarel_waitlist'};
 
 // The CLI's and the MCP server's readmes are their npm pages as they are, so their source is npm.
@@ -26,8 +26,8 @@ const SURFACES = [
   {file: 'readme.md', source: 'github', content: 'readme'},
   {file: 'packages/cli/readme.md', source: 'npm', content: 'cli'},
   {file: 'packages/mcp/readme.md', source: 'npm', content: 'mcp'},
-  {file: 'docs/guide/getting-started.md', source: 'realtime-bpm-analyzer.com', content: 'docs'},
-  {file: 'packages/realtime-bpm-analyzer/typedoc-tessarel-line.mjs', source: 'realtime-bpm-analyzer.com', content: 'docs'},
+  {file: 'docs/guide/getting-started.md', source: 'realtime-bpm-analyzer.com', content: 'getting-started'},
+  {file: 'packages/realtime-bpm-analyzer/typedoc-tessarel-line.mjs', source: 'realtime-bpm-analyzer.com', content: 'api-index'},
 ];
 
 const LINK = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;

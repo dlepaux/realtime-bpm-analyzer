@@ -8,9 +8,7 @@ import { siteNav } from './tools/site-nav'
 import { fallbackDescription, SITE_DESCRIPTION } from './tools/page-description'
 import { gaLoaderScript } from './tools/analytics-loader'
 import { SITE_URL, TOOLS_URL } from './tools/site-url'
-import { houseAdFontPreload, houseAdOn } from './tools/house-ad'
-import { HOUSE_AD_BOXES, HOUSE_AD_CONFIG } from './tools/house-ad-config'
-import { fetchHouseAd, houseAdAddress, houseAdFiles, writeHouseAd } from './tools/house-ad-files'
+import { tessarelNotes } from './tools/tessarel'
 import { outlineMarkerPatch } from './tools/outline-marker-patch'
 
 const require = createRequire(import.meta.url)
@@ -98,14 +96,6 @@ function shareHead(url: string, title: string, description: string): HeadConfig[
   ]
 }
 
-// Where HouseAd.vue imports the house ad's boxes from: fetched by each build with the ad on, never committed.
-const HOUSE_AD_FOLDER = fileURLToPath(new URL('./assets/house-ad/', import.meta.url))
-async function takeHouseAd(): Promise<void> {
-  if (!HOUSE_AD_BOXES) throw new Error('House ad: switched on, but tools/house-ad-config.ts names no version of its boxes')
-  const address = houseAdAddress(HOUSE_AD_BOXES.address, process.env.HOUSE_AD_TEST_ADDRESS)
-  writeHouseAd(await fetchHouseAd({ ...HOUSE_AD_BOXES, address }), HOUSE_AD_FOLDER, ['200x200', '300x250'])
-}
-
 export default defineConfig({
   title: "Realtime BPM Analyzer",
   titleTemplate: ":title | Realtime BPM Analyzer",
@@ -134,7 +124,7 @@ export default defineConfig({
   // build-time star count into the bundle so the GithubStarSupport component
   // can render it as a literal — no runtime fetch, no rate-limit risk.
   vite: {
-    plugins: [outlineMarkerPatch(), ...houseAdFiles(houseAdOn(HOUSE_AD_CONFIG), HOUSE_AD_FOLDER, takeHouseAd)],
+    plugins: [outlineMarkerPatch()],
     define: {
       __GITHUB_STAR_COUNT__: JSON.stringify(GITHUB_STAR_COUNT),
     },
@@ -146,19 +136,11 @@ export default defineConfig({
           find: /^.*\/VPDocFooterLastUpdated\.vue$/,
           replacement: fileURLToPath(new URL('./theme/LastUpdated.vue', import.meta.url)),
         },
-        // Switched off, the house ad's boxes, stylesheet and font stay out of the build altogether.
-        ...(houseAdOn(HOUSE_AD_CONFIG)
-          ? []
-          : [{
-              find: /^.*\/HouseAd\.vue$/,
-              replacement: fileURLToPath(new URL('./components/house-ad-off.ts', import.meta.url)),
-            }]),
       ],
     },
   },
 
-  // The preload needs the build's asset list, which transformPageData doesn't have.
-  transformHead: ({ page, assets }) => houseAdFontPreload(HOUSE_AD_CONFIG, `/${page.replace(/\.md$/, '')}`, assets),
+  markdown: { config: tessarelNotes },
 
   // Per-page canonical + og:url + per-page og/twitter title/description.
   //

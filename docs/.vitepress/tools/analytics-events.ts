@@ -22,7 +22,7 @@ export const PARAMS = {
   placement: ['getting_started_end', TESSAREL_PLACEMENT],
   /** The group of pages the words about Tessarel are on, by name, such as the guides: never the address. */
   page_group: TESSAREL_GROUPS,
-  /** Which of Tessarel's pages the link leads to, by name. */
+  /** Which of Tessarel's pages the link leads to, by name, and the look of the panel it is in. */
   page_version: [TESSAREL_VERSION],
 } as const satisfies Record<string, readonly string[]>
 

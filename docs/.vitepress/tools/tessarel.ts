@@ -8,12 +8,12 @@ import type { MarkdownRenderer } from 'vitepress'
 export const TESSAREL_GROUPS = ['guide', 'api', 'examples', 'cli', 'mcp'] as const
 export type TessarelGroup = (typeof TESSAREL_GROUPS)[number]
 
-/** The page the link leads to, by the name the reports give it. */
-export const TESSAREL_VERSION = 'music_apps_a'
+/** The page the link leads to, by the name the reports give it, with the look of the panel it is in. */
+export const TESSAREL_VERSION = 'music_apps_a_blue'
 /** Where on the page it is: under the opening. */
 export const TESSAREL_PLACEMENT = 'tessarel_top'
 
-/** The link. utm_content is `<group>-<place>-<version>`, such as `guide-top-music_apps_a`. */
+/** The link. utm_content is `<group>-<place>-<version>`, such as `guide-top-music_apps_a_blue`. */
 export function tessarelLink(group: TessarelGroup): string {
   const link = new URL('https://tessarel.io/music-apps')
   link.searchParams.set('utm_source', 'realtime-bpm-analyzer.com')
